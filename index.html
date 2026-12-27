@@ -273,6 +273,8 @@
   .portrait-box.boss-frame { width: 144px; height: 144px; background: radial-gradient(circle, #6e0f35, #16061c 75%); border-color: #ff4757; }
   .portrait-box.boss-frame canvas { width: 132px; height: 132px; }
   @media (prefers-reduced-motion: reduce) { .card-evo, .pips i.next { animation: none; } }
+  .panel.travel16 { width: min(94vw, 520px); background: #181c48; border: 4px solid #f8f8f8; border-radius: 4px; box-shadow: 0 0 0 4px #3858b8, 0 0 0 8px #101020; padding: 14px; }
+  .travel16 #travel-canvas { width: 100%; height: auto; max-width: none; image-rendering: pixelated; border: 4px solid #101020; border-radius: 0; margin: 10px 0; box-sizing: border-box; }
 </style>
 </head>
 <body>
@@ -406,7 +408,7 @@
           <div class="card-title" style="color:#00d2d3;">🎤 HATSUNE MIKU</div>
           <span class="card-tag">RÁPIDA</span>
         </div>
-        <div class="card-desc">Dispara <b>muy seguido</b> notas celestes ♪. Ideal para limpiar oleadas.</div>
+        <div class="card-desc">Entra sola 10 s y descansa 13 s. Dispara al jefe o enemigo cercano cada <b>0,4 s</b> (16 de daño). Ideal para oleadas.</div>
       </div>
       <div class="card card-watermelon" id="btn-pick-teto" style="border-color:#ff4757;">
         <div class="portrait-box" style="width:74px; height:74px; margin-bottom:6px; border-color:#ff4757;">
@@ -416,7 +418,7 @@
           <div class="card-title" style="color:#ff6b81;">🎤 KASANE TETO</div>
           <span class="card-tag">POTENTE</span>
         </div>
-        <div class="card-desc">Dispara más lento, pero sus notas rojas ♪ <b>pegan más fuerte</b>. Ideal contra jefes.</div>
+        <div class="card-desc">Entra sola 10 s y descansa 13 s. Dispara cada 0,54 s con <b>24 de daño</b> por nota. Ideal contra jefes.</div>
       </div>
     </div>
   </div>
@@ -449,9 +451,9 @@
 
 <!-- ===== TRAVEL CUTSCENE ===== -->
 <div class="overlay" id="screen-travel">
-  <div class="panel">
-    <canvas id="travel-canvas" width="220" height="75"></canvas>
-    <div class="title-arcade" id="travel-title" style="font-size:14px;">🚌 ¡RUMBO A LA SIERRA!</div>
+  <div class="panel travel16">
+    <div class="title-arcade" id="travel-title" style="font-size:13px;">¡RUMBO A LA SIERRA!</div>
+    <canvas id="travel-canvas" width="240" height="140"></canvas>
     <div class="sub-arcade" id="travel-sub">Viajando por el Perú...</div>
   </div>
 </div>
@@ -2103,7 +2105,8 @@
     cuto: false, cutoCd: 0, cutoShow: 0,
     faraon: null
   };
-  const MINIBOSS_SCHEDULE = [45, 95, 145, 195];
+  const MINIBOSS_SCHEDULE = [120];
+  let miniQueue = [], miniPanels = [];
   const MINIBOSS_DEFS = [
     { id:'beba',   name:'LA BEBA ARMY',       hp:1150, spd:88,  dmg:14, col:'#e17055', banner:'🍫 ¡CHOCOLATADA EN LOS OLIVOS!', sub:'¡Esquiva la estampida y agarra chocolate/panetón!' },
     { id:'magaly', name:'MAGALY TV',          hp:1350, spd:96,  dmg:15, col:'#e84393', banner:'📺 ¡MAGALY TV — HORA DEL AMPAY!', sub:'¡Esquiva el cono de luz de los Urracos!' },
@@ -2171,7 +2174,7 @@
 
   // ===== UI & WORLD HELPERS =====
   function hideAllScreens() {
-    [screenTitle, screenFacet, screenUpgrade, screenEvo, screenBoss, screenAllyPick, screenBribe, screenShop, screenTravel, screenPause, screenGameOver].forEach(function(s) {
+    [screenTitle, screenFacet, screenUpgrade, screenEvo, screenBoss, screenAllyPick, screenBribe, screenShop, screenTravel, screenPause, screenGameOver].concat(Array.from(document.querySelectorAll('.overlay'))).forEach(function(s) {
       s.classList.remove('show');
     });
   }
@@ -2275,7 +2278,7 @@
     windEvent = { active: false, timer: 0, dir: 1 }; lightningAlpha = 0;
     coimeador = null; coimeroCooldown = 0; tiaShop = null; polloJb = null; ally = null; tongo = null;
     spawnTimer = 0.8; pickupTimer = 22; shopTimer = 34; eventTimer = 24;
-    regionStartTime = 0; miniBoss = null; miniBossSpawnedIdx = 0;
+    regionStartTime = 0; miniBoss = null; miniBossSpawnedIdx = 0; miniQueue = []; miniPanels = [];
     chocoStampedes = []; lauraDoor = null; chichaFlashAlpha = 0;
     chichaAllies = {
       chupetin: false, chupetinCd: 0, chupetinShow: 0,
@@ -2649,7 +2652,7 @@
   function startTravelCutscene(destReg) {
     resetMotionForMenu();
     travelDest = destReg;
-    travelTimer = 2.6;
+    travelTimer = 4;
     gameState = 'travel';
     hideAllScreens();
     if (destReg === 1) {
@@ -2679,39 +2682,51 @@
   }
 
   function renderTravelCutscene() {
-    const tc = travelCanvas.getContext('2d');
-    const w = travelCanvas.width, h = travelCanvas.height;
-    const t = (2.6 - travelTimer) / 2.6;
-    tc.imageSmoothingEnabled = false;
-    if (travelDest === 1) {
-      tc.fillStyle = '#487eb0'; tc.fillRect(0, 0, w, h);
-      tc.fillStyle = '#718093';
-      tc.beginPath(); tc.moveTo(0, 52); tc.lineTo(65, 16); tc.lineTo(130, 52); tc.lineTo(180, 12); tc.lineTo(w, 52); tc.fill();
-      tc.fillStyle = '#f5f6fa';
-      tc.beginPath(); tc.moveTo(54, 22); tc.lineTo(65, 16); tc.lineTo(76, 22); tc.fill();
-      tc.beginPath(); tc.moveTo(169, 20); tc.lineTo(180, 12); tc.lineTo(191, 20); tc.fill();
-      tc.fillStyle = '#353b48'; tc.fillRect(0, 52, w, 23);
-      tc.fillStyle = '#fbc531';
-      for (let x = -((t * 160) % 24); x < w; x += 24) tc.fillRect(x, 62, 12, 3);
-      const bx = 20 + t * 145;
-      tc.fillStyle = '#e84118'; tc.fillRect(bx, 34, 48, 20);
-      tc.fillStyle = '#dff9fb'; tc.fillRect(bx + 6, 38, 10, 7); tc.fillRect(bx + 20, 38, 10, 7); tc.fillRect(bx + 34, 38, 10, 7);
-      tc.fillStyle = '#111'; tc.fillRect(bx + 8, 52, 8, 6); tc.fillRect(bx + 32, 52, 8, 6);
-    } else {
-      tc.fillStyle = '#27ae60'; tc.fillRect(0, 0, w, 34);
-      tc.fillStyle = '#145a32';
-      for (let x = -((t * 120) % 30); x < w; x += 30) {
-        tc.fillRect(x, 12, 18, 22);
-      }
-      tc.fillStyle = '#2980b9'; tc.fillRect(0, 34, w, 41);
-      tc.fillStyle = '#85c1e9';
-      for (let x = -((t * 150) % 28); x < w; x += 28) tc.fillRect(x, 46, 12, 2);
-      const bx = 24 + t * 140;
-      const bob = Math.sin(t * 25) * 2;
-      tc.fillStyle = '#8e5a2b'; tc.fillRect(bx, 46 + bob, 44, 10);
-      tc.fillStyle = '#ffd32a'; tc.fillRect(bx + 8, 32 + bob, 26, 4);
-      tc.fillStyle = '#d35400'; tc.fillRect(bx + 16, 38 + bob, 10, 9);
+    const c = travelCanvas.getContext('2d'), w = 240, h = 140;
+    const t = Math.min(1, (4 - travelTimer) / 4), m = t * 4, sierra = travelDest === 1;
+    function R(x, y, rw, rh, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), rw, rh); }
+    // capa que se repite, para el parallax
+    function loop(gap, speed, draw) { for (let x = -((m * speed) % gap); x < w + gap; x += gap) draw(x); }
+    function peak(x, top, half, base, col, snow) {
+      for (let y = top; y < base; y += 2) { const k = Math.min(half, y - top + 2); R(x - k, y, k * 2, 2, snow && y < top + 12 ? '#f8f8f8' : col); }
     }
+    (sierra ? ['#3050a8','#4878c8','#70a0e0','#a8d0f0','#f8d8a8'] : ['#203868','#385890','#c06878','#f09858','#f8d070'])
+      .forEach(function(col, i) { R(0, i * 15, w, 16, col); });
+    R(190, 14, 16, 24, '#f8e858'); R(186, 18, 24, 16, '#f8e858');
+    loop(80, 12, function(x) { R(x + 10, 18, 26, 6, '#f8f8f8'); R(x + 16, 14, 12, 4, '#f8f8f8'); R(x + 10, 24, 26, 2, '#b8c8e8'); });
+    if (sierra) {
+      loop(70, 20, function(x) { peak(x + 35, 34, 44, 96, '#685890', true); });
+      loop(96, 40, function(x) { peak(x + 48, 58, 60, 100, '#487048'); });
+      R(0, 96, w, 6, '#a87848'); R(0, 102, w, 30, '#505060'); R(0, 102, w, 2, '#f8f8f8');
+      loop(32, 160, function(x) { R(x, 117, 16, 3, '#f8d830'); });
+      const bx = 20 + t * 130, y = 82 + (Math.floor(t * 40) % 2);
+      R(bx - 2, y - 2, 68, 32, '#101020'); R(bx, y, 64, 28, '#d83030'); R(bx, y, 64, 3, '#f87858'); R(bx, y + 18, 64, 3, '#f8f8f8'); R(bx, y + 21, 64, 2, '#f8b820');
+      for (let i = 0; i < 4; i++) { R(bx + 4 + i * 14, y + 5, 11, 10, '#101020'); R(bx + 5 + i * 14, y + 6, 9, 8, '#a8e8f8'); }
+      R(bx + 47, y + 8, 7, 6, '#a86830'); R(bx + 46, y + 7, 2, 2, '#a86830');   // Capi en la ventana
+      R(bx + 8, y - 8, 16, 6, '#8858a8'); R(bx + 28, y - 10, 14, 8, '#388858');  // bultos en el techo
+      [8, 44].forEach(function(o) { R(bx + o, y + 24, 12, 10, '#101020'); R(bx + o + 2, y + 34, 8, 2, '#101020'); R(bx + o + 4, y + 27, 4, 4, '#c8c8d8'); });
+      R(bx - 8 - (t * 90) % 10, y + 24, 5, 5, '#c8c8d8');
+    } else {
+      loop(34, 18, function(x) { R(x + 4, 52, 26, 30, '#285848'); R(x + 10, 46, 14, 6, '#285848'); });
+      loop(52, 38, function(x) { R(x + 22, 58, 6, 34, '#684028'); R(x + 8, 54, 34, 8, '#38a048'); R(x + 14, 48, 22, 6, '#60c850'); R(x + 4, 60, 10, 6, '#38a048'); R(x + 36, 60, 10, 6, '#38a048'); });
+      R(0, 90, w, 4, '#205830'); R(0, 94, w, 46, '#2868a8');
+      loop(30, 90, function(x) { R(x, 101, 14, 2, '#70b8e0'); R(x + 15, 118, 10, 2, '#70b8e0'); });
+      const bx = 20 + t * 130, y = 96 + Math.round(Math.sin(t * 30) * 2);
+      R(bx, y, 68, 8, '#a86830'); R(bx + 6, y + 8, 56, 5, '#684028'); R(bx + 66, y - 4, 6, 6, '#a86830');
+      R(bx + 14, y - 22, 3, 22, '#684028'); R(bx + 42, y - 22, 3, 22, '#684028'); R(bx + 8, y - 28, 44, 7, '#e8c058'); R(bx + 8, y - 23, 44, 2, '#a88030');
+      R(bx + 48, y - 10, 12, 10, '#a86830'); R(bx + 49, y - 13, 3, 3, '#684028'); R(bx + 56, y - 7, 2, 2, '#101020');   // Capi
+      R(bx - 10, y + 10, 10, 2, '#f8f8f8');
+    }
+    // mapa de ruta Costa - Sierra - Selva
+    R(0, 124, w, 16, '#101020'); R(30, 129, 180, 2, '#687098');
+    const from = sierra ? 30 : 120, pos = from + t * 90;
+    R(30, 129, pos - 30, 2, '#f8d830');
+    c.font = '6px "Press Start 2P", monospace'; c.textAlign = 'center';
+    ['COSTA','SIERRA','SELVA'].forEach(function(n, i) {
+      const x = 30 + i * 90; R(x - 3, 127, 6, 6, x <= pos ? '#f8d830' : '#687098');
+      c.fillStyle = '#f8f8f8'; c.fillText(n, x, 139);
+    });
+    R(pos - 2, 126, 5, 8, '#f85838');
   }
 
   // ===== BRIBE MODAL =====
@@ -3035,6 +3050,7 @@
     }
     gems.push({ x: mb.x, y: mb.y, val: 12 });
     sfxFanfare();
+    miniPanels.push({ id: mb.id, win: true });
 
     if (mb.id === 'beba') {
       if (!chichaAllies.chupetin) {
@@ -3062,6 +3078,7 @@
 
   // ===== MAIN UPDATE LOOP =====
   function update(dt) {
+    if (gameState === 'playing' && miniPanels.length) { showMiniPanel(miniPanels.shift()); return; }
     tickMusic(dt);
 
     if (bannerTimer > 0) {
@@ -3461,7 +3478,9 @@
     // 7C. Minijefes Chicha (cada ~50s dentro de los 4 minutos entre jefes)
     const regionElapsed = elapsed - regionStartTime;
     if (!boss && pendingSecondBossTimer <= 0 && !miniBoss && !lauraDoor && miniBossSpawnedIdx < MINIBOSS_SCHEDULE.length && regionElapsed >= MINIBOSS_SCHEDULE[miniBossSpawnedIdx]) {
-      spawnMiniBoss(miniBossSpawnedIdx);
+      if (!miniQueue.length) miniQueue = [0,1,2,3].sort(function() { return Math.random() - 0.5; });
+      const pick = miniQueue.pop();
+      miniPanels.push({ id: MINIBOSS_DEFS[pick].id, go: function() { spawnMiniBoss(pick); } });
       miniBossSpawnedIdx++;
     }
     if (lauraDoor) {
@@ -3510,17 +3529,20 @@
         miniBoss.stunTimer -= dt;
       } else {
         const dx = player.x - miniBoss.x, dy = player.y - miniBoss.y;
+        const winding = miniBoss.atkCd < 0.6 || miniBoss.specCd < 0.8;
+        const slow = winding ? 0.25 : 1;
+        if (!winding || miniBoss.aim === undefined) miniBoss.aim = Math.atan2(dy, dx);
         const d = Math.hypot(dx, dy) || 1;
-        const baseA = Math.atan2(dy, dx);
+        const baseA = miniBoss.aim !== undefined ? miniBoss.aim : Math.atan2(dy, dx);
         if (d > miniBoss.r + player.r + 4) {
-          miniBoss.x += (dx / d) * miniBoss.spd * dt;
-          miniBoss.y += (dy / d) * miniBoss.spd * dt;
+          miniBoss.x += (dx / d) * miniBoss.spd * slow * dt;
+          miniBoss.y += (dy / d) * miniBoss.spd * slow * dt;
         }
         if (d < miniBoss.r + player.r) damagePlayer(miniBoss.dmg);
         miniBoss.atkCd -= dt;
         miniBoss.specCd -= dt;
         if (miniBoss.atkCd <= 0) {
-          miniBoss.atkCd = 1.85;
+          miniBoss.atkCd = 2.3;
           if (miniBoss.id === 'beba') {
             for (let k = -1; k <= 1; k++) {
               const a = baseA + k * 0.25;
@@ -3544,7 +3566,7 @@
           }
         }
         if (miniBoss.specCd <= 0) {
-          miniBoss.specCd = 4.6;
+          miniBoss.specCd = 6.5;
           if (miniBoss.id === 'beba') {
             spawnChocoStampede();
           } else if (miniBoss.id === 'magaly') {
@@ -3556,13 +3578,15 @@
           } else if (miniBoss.id === 'laura') {
             addFloatText(miniBoss.x, miniBoss.y - 36, '🎤 ¡DESGRACIADO!', '#ffd32a', 15);
             for (let k = 0; k < 10; k++) {
-              const a = (k * Math.PI * 2) / 10 + elapsed;
+              if (k < 2) continue;
+              const a = miniBoss.aim + 0.7 + (k * Math.PI * 2) / 10;
               enemyBullets.push({ x: miniBoss.x, y: miniBoss.y, vx: Math.cos(a)*240, vy: Math.sin(a)*240, r: 10, dmg: miniBoss.dmg, kind: 'laura_mic', col: '#ffd32a', life: 2.7 });
             }
           } else if (miniBoss.id === 'faraon') {
             addFloatText(miniBoss.x, miniBoss.y - 36, '🔥 ¡RAAAAAA!', '#00d2d3', 16);
             for (let k = 0; k < 8; k++) {
-              const a = (k * Math.PI * 2) / 8 + elapsed;
+              if (k < 2) continue;
+              const a = miniBoss.aim + 0.7 + (k * Math.PI * 2) / 8;
               enemyBullets.push({ x: miniBoss.x, y: miniBoss.y, vx: Math.cos(a)*265, vy: Math.sin(a)*265, r: 14, dmg: miniBoss.dmg, kind: 'raaa_enemy', col: '#ff4fa3', life: 2.6 });
             }
           }
@@ -4808,7 +4832,8 @@
       ctx.drawImage(mbspr, Math.round(miniBoss.x - mbspr.width / 2), Math.round(miniBoss.y - mbspr.height / 2));
       ctx.restore();
       ctx.fillStyle = '#ffd32a'; ctx.font = 'bold 12px "Pixelify Sans", monospace'; ctx.textAlign = 'center';
-      ctx.fillText(miniBoss.name, miniBoss.x, miniBoss.y - 38);
+      ctx.fillText(miniBoss.name, miniBoss.x, miniBoss.y - 48);
+      drawMiniWarning(miniBoss);
     }
 
     // 10. Boss (Larger 16-Bit Sprite + Voice Aura)
@@ -5161,6 +5186,69 @@
     if (player) player.invuln = Math.max(player.invuln, 1.5);   // respiro al salir de la tienda
     gameState = 'playing';
   });
+
+  // ===== MINIJEFES v2: sprites, ataques y paneles =====
+  const MINI_INFO = {
+    beba:   { who:'Sideral, «La Beba»: streamer peruano y ex jugador de Dota 2, líder de la Beba Army.', atk:'Lanza 3 tazas de chocolate y llama a la estampida de su chocolatada.', tip:'Sal de la franja de la estampida.', ally:'Chupetín Trujillo', does:'Pulsa E o ¡GAAA!: aturde y empuja enemigos. Recarga 16 s.' },
+    magaly: { who:'Magaly Medina: conductora de TV de espectáculos, famosa por sus «ampays».', atk:'Dispara 3 flashes de cámara y suelta a sus Urracos.', tip:'Elimina pronto a los Urracos.', ally:'Susy Díaz (la 13)', does:'Cada 18 s da un efecto al azar: más daño, curación o lluvia de soles.' },
+    laura:  { who:'Laura Bozzo: conductora de talk show, la de «¡Que pase el desgraciado!».', atk:'Abanico de 6 micrófonos y un anillo de micrófonos.', tip:'En el anillo, corre hacia la línea verde.', ally:'Robotín', does:'Gira a tu alrededor y rebota los proyectiles enemigos.' },
+    faraon: { who:'Faraón Love Shady: rapero de Arequipa, el del grito «¡RAAA!».', atk:'3 ondas RAAA y un anillo sónico.', tip:'En el anillo, corre hacia la línea verde.', ally:'Cuto Guadalupe y Faraón', does:'Cuto te auxilia cuando bajas del 25% de vida. Faraón dispara ondas que atraviesan.' }
+  };
+  function paintMini(id, f) {
+    return pixelArt(32, 40, 2, function(R, E) {
+      const skin = '#e6b08a', k = '#1b1b24', y = f ? -1 : 0;
+      R(11, 31, 4, 8 - f * 2, k); R(18, 31, 4, 6 + f * 2, k);
+      const body = { beba:'#222f3e', magaly:'#e84393', laura:'#d63031', faraon:'#f5f6fa' }[id];
+      R(9, 20 + y, 15, 12, body); R(6, 21 + y, 3, 8, body); R(24, 21 + y, 3, 8, body);
+      if (id === 'magaly') E(16, 13 + y, 10, 11, '#a0441c');
+      if (id === 'laura') E(16, 12 + y, 11, 10, '#f6d365');
+      if (id === 'faraon') { R(7, 5 + y, 19, 17, '#f9ca24'); for (let i = 8; i < 22; i += 4) { R(7, i + y, 4, 2, '#2e4bc6'); R(22, i + y, 4, 2, '#2e4bc6'); } }
+      E(16.5, 13 + y, 6.5, 7.5, skin);
+      R(12, 11 + y, 3, 2, k); R(18, 11 + y, 3, 2, k); R(14, 17 + y, 5, 1, '#a5352f');
+      if (id === 'beba') { R(10, 4 + y, 13, 4, k); R(8, 9 + y, 3, 7, '#00d2d3'); R(22, 9 + y, 3, 7, '#00d2d3'); R(10, 5 + y, 13, 1, '#00d2d3');
+        R(1, 24 + y, 9, 8, '#a0522d'); E(5.5, 24 + y, 5, 3.5, '#e69b3a'); R(24, 25 + y, 6, 6, '#fff'); R(25, 26 + y, 4, 2, '#6f3e21'); }
+      if (id === 'magaly') { R(11, 7 + y, 11, 2, '#a0441c'); R(24, 18 + y, 7, 6, '#2d3436'); E(27.5, 21 + y, 2, 2, '#7ed6ff'); R(29, 16 + y, 2, 2, '#fff'); }
+      if (id === 'laura') { R(11, 6 + y, 11, 3, '#f6d365'); R(13, 21 + y, 7, 4, '#fff'); R(25, 23 + y, 3, 7, k); E(26.5, 21 + y, 3, 3, '#ffd32a'); }
+      if (id === 'faraon') { R(11, 10 + y, 11, 4, k); R(12, 11 + y, 2, 1, '#ff4fa3'); R(11, 21 + y, 11, 2, '#f9ca24'); R(14, 23 + y, 5, 4, '#f9ca24'); R(15, 1 + y, 3, 5, '#2e4bc6'); }
+    });
+  }
+  Object.keys(MINI_INFO).forEach(function(id) { sprMiniBoss[id] = [paintMini(id, 0), paintMini(id, 1)]; });
+  FX.choco_shot = pixelArt(12, 12, 2, function(R, E) { R(2, 4, 7, 7, '#fff'); R(9, 5, 2, 4, '#fff'); R(3, 5, 5, 2, '#6f3e21'); R(3, 0, 1, 3, '#ddd'); R(6, 1, 1, 2, '#ddd'); });
+  FX.flash_orb = pixelArt(13, 11, 2, function(R, E) { R(0, 3, 13, 8, '#2d3436'); R(3, 1, 4, 2, '#2d3436'); E(6.5, 7, 3, 3, '#7ed6ff'); R(10, 4, 2, 2, '#fff'); });
+  FX.laura_mic = pixelArt(11, 16, 2, function(R, E) { E(5.5, 5, 5, 5, '#dfe6e9'); R(2, 4, 7, 1, '#7f8c8d'); R(2, 6, 7, 1, '#7f8c8d'); R(4, 9, 3, 7, '#c0392b'); });
+  FX.raaa_enemy = pixelArt(16, 16, 2, function(R, E) { E(8, 8, 8, 8, '#a29bfe'); E(8, 8, 6, 6, '#2d1b4e'); E(8, 8, 4, 4, '#ff4fa3'); E(8, 8, 2, 2, '#fff'); });
+  Object.assign(FX_GLOW, { choco_shot:'225,112,85', flash_orb:'126,214,255', laura_mic:'255,211,42', raaa_enemy:'162,155,254' });
+
+  function drawMiniWarning(m) {
+    if (m.aim === undefined || m.stunTimer > 0) return;
+    function line(a, col) { ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + Math.cos(a) * 190, m.y + Math.sin(a) * 190); ctx.stroke(); }
+    ctx.save(); ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
+    if (m.atkCd < 0.6) [-0.26, 0, 0.26].forEach(function(o) { line(m.aim + o * (m.id === 'laura' ? 2.3 : 1), '#ff4757'); });
+    const n = m.id === 'laura' ? 10 : m.id === 'faraon' ? 8 : 0;
+    if (n && m.specCd < 0.8) line(m.aim + 0.7 + Math.PI / n, '#2ecc71');
+    ctx.restore();
+  }
+
+  const miniPanel = document.createElement('div');
+  miniPanel.className = 'overlay';
+  screenBoss.parentNode.appendChild(miniPanel);
+  function showMiniPanel(p) {
+    const i = MINI_INFO[p.id], def = MINIBOSS_DEFS.find(function(d) { return d.id === p.id; });
+    gameState = 'minipanel'; resetMotionForMenu();
+    miniPanel.innerHTML = '<div class="title-arcade" style="font-size:14px;">' + (p.win ? '🎁 ¡Venciste! Recompensa' : '⚠️ ¡Llega un minijefe!') + '</div>'
+      + '<canvas width="64" height="80" style="width:96px;height:120px;image-rendering:pixelated;"></canvas>'
+      + '<div class="quote-box" style="max-width:420px;text-align:left;font-style:normal;">' + (p.win
+        ? '<b>' + i.ally + '</b><br>' + i.does + '<br><br>Si ya lo tenías, recibes un bono.'
+        : '<b style="color:' + def.col + '">' + def.name + '</b><br>' + i.who + '<br><br><b>Ataca:</b> ' + i.atk + '<br><b>Consejo:</b> ' + i.tip + '<br><b>Si ganas:</b> ' + i.ally)
+      + '</div><button class="btn-arcade btn-red">' + (p.win ? 'Seguir' : '¡A pelear!') + '</button>';
+    miniPanel.querySelector('canvas').getContext('2d').drawImage(sprMiniBoss[p.id][0], 0, 0);
+    miniPanel.classList.add('show');
+    miniPanel.querySelector('button').onclick = function() {
+      miniPanel.classList.remove('show'); gameState = 'playing';
+      player.invuln = Math.max(player.invuln, 1.5);
+      if (p.go) p.go();
+    };
+  }
 
   // ===== MAIN RAF LOOP =====
   let lastTime = performance.now();
