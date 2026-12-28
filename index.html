@@ -5695,8 +5695,8 @@
   UPGRADES.push(
     { id:'finta', ico:'🕺', name:'Huaylarsh en zapatillas', max:3, cls:'card-orange',
       desc: function(l) { return 'Zapateas con <b>roche cero</b>: tu finta vuelve cada <b>' + fintaCd(l + 1).toFixed(1) + '\u00a0s</b> y pisa por <b>' + (l + 1) * 45 + '</b> a quien cruces.'; } },
-    { id:'cerros', ico:'📻', name:'¡Bajan los cerros!', max:3, cls:'card-jb',
-      desc: function(l) { return 'Suena Chacalón y tiembla Lima: cada <b>' + (7 - l) + '\u00a0s</b> una onda chicha <b>empuja, daña</b> y borra proyectiles chicos.'; } },
+    { id:'cerros', ico:'📻', name:'El vecino y su parlante', max:3, cls:'card-jb',
+      desc: function(l) { return 'Cumbia a todo volumen hasta las 6 a. m.: cada <b>' + (7 - l) + '\u00a0s</b> una onda <b>empuja, daña</b> y borra proyectiles chicos.'; } },
     { id:'combi', ico:'🚐', name:'Combi asesina', max:3, cls:'card-rare',
       desc: function(l) { return '«¡Sube, sube, al fondo hay sitio!» Cada <b>' + (10 - l * 1.5) + '\u00a0s</b> tu combi <b>atropella</b> a los enemigos en fila.'; } },
     { id:'yapeo', ico:'📲', name:'Yapéame, causa', max:3, cls:'card-watermelon',
@@ -5747,7 +5747,7 @@
         const R = 130 + l.cerros * 20, dmg = 20 + l.cerros * 20 + player.level * 3;
         player.cerrosCd = 8 - l.cerros;
         shockwaves.push({ x: player.x, y: player.y, maxR: R, col: '#ff4fa3', life: 0.4, maxLife: 0.4 }, { x: player.x, y: player.y, maxR: R * 0.7, col: '#2fe0e1', life: 0.4, maxLife: 0.4 });
-        addFloatText(player.x, player.y - 40, '📻 ¡BAJAN LOS CERROS!', '#ff9ff3', 14);
+        addFloatText(player.x, player.y - 40, '📻 ¡SÚBELE, VECINO!', '#ff9ff3', 14);
         playTone(196, 0.25, 'square', 0.06, 392);
         enemies.forEach(function(e) {
           const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
