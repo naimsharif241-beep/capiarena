@@ -408,7 +408,7 @@
           <div class="card-title" style="color:#00d2d3;">🎤 HATSUNE MIKU</div>
           <span class="card-tag">RÁPIDA</span>
         </div>
-        <div class="card-desc">Entra sola 10 s y descansa 13 s. Dispara al jefe o enemigo cercano cada <b>0,4 s</b> (16 de daño). Ideal para oleadas.</div>
+        <div class="card-desc">Dejó Tokio por la Carretera Central y canta en toda pollada. Entra sola 10 s y descansa 13 s. Dispara al jefe o enemigo cercano cada <b>0,4 s</b> (16 de daño). Ideal para oleadas.</div>
       </div>
       <div class="card card-watermelon" id="btn-pick-teto" style="border-color:#ff4757;">
         <div class="portrait-box" style="width:74px; height:74px; margin-bottom:6px; border-color:#ff4757;">
@@ -418,7 +418,7 @@
           <div class="card-title" style="color:#ff6b81;">🎤 KASANE TETO</div>
           <span class="card-tag">POTENTE</span>
         </div>
-        <div class="card-desc">Entra sola 10 s y descansa 13 s. Dispara cada 0,54 s con <b>24 de daño</b> por nota. Ideal contra jefes.</div>
+        <div class="card-desc">Cumbiambera de voz brava: no perdona ni al animador. Entra sola 10 s y descansa 13 s. Dispara cada 0,54 s con <b>24 de daño</b> por nota. Ideal contra jefes.</div>
       </div>
     </div>
   </div>
@@ -1962,28 +1962,28 @@
   ];
 
   const UPGRADES = [
-    { id:'damage', ico:'💥', name:'Fruta potente', max:5, cls:'card-orange',
-      desc: function(l) { return 'Tus frutas hacen más daño: <b>+' + (l + 1) * 28 + '%</b> en total.'; } },
-    { id:'firerate', ico:'⚡', name:'Mano rápida', max:5, cls:'card-orange',
-      desc: function(l) { return 'Disparas más seguido: <b>+' + (l + 1) * 20 + '%</b> de cadencia en total.'; } },
-    { id:'multishot', ico:'🎯', name:'Multidisparo', max:4, cls:'card-rare',
-      desc: function(l) { return 'Cada ráfaga lanza <b>' + (l + 2) + ' frutas</b>.' + (l === 3 ? ' Desbloquea su evolución.' : ''); } },
-    { id:'speed', ico:'👟', name:'Patitas veloces', max:4,
-      desc: function() { return '<b>+14%</b> de velocidad y <b>+25%</b> de imán para XP y Soles.'; } },
-    { id:'maxhp', ico:'❤️', name:'Capi fuerte', max:5, cls:'card-watermelon',
-      desc: function() { return '<b>+25 HP</b> máximos y recuperas <b>35%</b> de tu vida ahora.'; } },
-    { id:'orbit', ico:'🌀', name:'Escudo orbital', max:4, cls:'card-rare',
-      desc: function(l) { return '<b>' + (l + 2) + ' frutas</b> giran a tu alrededor y golpean a quien se acerque.' + (l === 3 ? ' Desbloquea su evolución.' : ''); } },
-    { id:'xpboost', ico:'⭐', name:'Más experiencia', max:4, cls:'card-xp',
-      desc: function(l) { return 'Ganas <b>+' + (l + 1) * 25 + '%</b> de XP en total.'; } },
+    { id:'damage', ico:'💥', name:'Fruta achorada', max:5, cls:'card-orange',
+      desc: function(l) { return 'Fruta de barrio, no pide permiso: <b>+' + (l + 1) * 28 + '%</b> de daño en total.'; } },
+    { id:'firerate', ico:'⚡', name:'Al toque, Roque', max:5, cls:'card-orange',
+      desc: function(l) { return 'Atiendes más rápido que combi en verde: <b>+' + (l + 1) * 20 + '%</b> de cadencia en total.'; } },
+    { id:'multishot', ico:'🎯', name:'Con su yapa, casera', max:4, cls:'card-rare',
+      desc: function(l) { return 'La casera te aumenta: cada ráfaga lanza <b>' + (l + 2) + ' frutas</b>.' + (l === 3 ? ' Desbloquea su evolución.' : ''); } },
+    { id:'speed', ico:'👟', name:'Tabas bamba', max:4,
+      desc: function() { return 'Originales de Polvos Azules, te lo juro: <b>+14%</b> de velocidad y <b>+25%</b> de imán para XP y Soles.'; } },
+    { id:'maxhp', ico:'❤️', name:'Criado con maca', max:5, cls:'card-watermelon',
+      desc: function() { return 'Maca, quinua y siete semillas: <b>+25 HP</b> máximos y recuperas <b>35%</b> de tu vida ahora.'; } },
+    { id:'orbit', ico:'🌀', name:'Ronda campesina', max:4, cls:'card-rare',
+      desc: function(l) { return '<b>' + (l + 2) + ' frutas ronderas</b> giran a tu alrededor y castigan a quien se acerque.' + (l === 3 ? ' Desbloquea su evolución.' : ''); } },
+    { id:'xpboost', ico:'⭐', name:'Título de Azángaro', max:4, cls:'card-xp',
+      desc: function(l) { return 'Sin tesis y con sello bamba: ganas <b>+' + (l + 1) * 25 + '%</b> de XP en total.'; } },
     { id:'pollojb', ico:'🐥', name:'El Pollo de JB', max:4, cls:'card-jb',
       desc: function(l) { return 'Baila y distrae a los enemigos <b>' + (5 + l * 1.5) + '\u00a0s</b>. Vuelve cada <b>' + Math.max(10, 20 - l * 2.5) + '\u00a0s</b>.'; } },
     { id:'ally', ico:'🎤', name:'Aliada musical', max:5, cls:'card-rare',
-      desc: function(l) { const teto = ally && ally.who === 'teto'; return 'Tu aliada dispara más seguido, con <b>' + ((teto ? 24 : 16) + (l + 1) * (teto ? 8 : 6)) + ' de daño</b> por nota.'; } },
+      desc: function(l) { const teto = ally && ally.who === 'teto'; return 'Más ensayo y más chelas: dispara más seguido, con <b>' + ((teto ? 24 : 16) + (l + 1) * (teto ? 8 : 6)) + ' de daño</b> por nota.'; } },
     { id:'tongo', ico:'👼', name:'Ángel Tongo', max:4, cls:'card-jb',
       desc: function(l) { return 'Baja del cielo y lanza <b>' + (3 + Math.floor((l + 1) / 2)) + ' notas doradas ♪</b> a la vez, de <b>' + (20 + (l + 1) * 8) + ' de daño</b>.'; } },
-    { id:'labia', ico:'💰', name:'Labia y Soles', max:4, cls:'card-jb',
-      desc: function(l) { return 'Caen más Soles y billetes. La coima cuesta <b>' + (l + 1) * 15 + '% menos</b>.'; } }
+    { id:'labia', ico:'💰', name:'Labia criolla', max:4, cls:'card-jb',
+      desc: function(l) { return 'Floreas hasta al tombo: caen más Soles y billetes, y la coima cuesta <b>' + (l + 1) * 15 + '% menos</b>.'; } }
   ];
 
   // ===== ICONOS PIXEL-ART DE LAS MEJORAS (muestran qué se mejora) =====
@@ -2003,10 +2003,10 @@
       damage: function(R, E) { [[0,9],[20,9],[9,0],[9,20],[2,2],[17,2],[2,17],[17,17]].forEach(function(q) { R(q[0], q[1], 4, 4, RED); }); E(12, 12, 8, 8, Y); fruit(E, R, 12, 12, 6); },
       firerate: function(R, E) { lines(R, 0, 6); fruit(E, R, 10, 12, 3); fruit(E, R, 16, 12, 3.4); R(17, 1, 4, 5, Y); R(15, 5, 6, 2, Y); R(16, 7, 3, 3, Y); },
       multishot: function(R, E) { for (let i = 0; i < 6; i++) { R(11 - i, 18 - i * 2, 2, 2, W); R(11, 18 - i * 2, 2, 2, W); R(11 + i, 18 - i * 2, 2, 2, W); } fruit(E, R, 4, 6, 3.5); fruit(E, R, 12, 5, 3.5); fruit(E, R, 20, 6, 3.5); E(12, 21, 3, 2.5, '#b87a43'); },
-      speed: function(R) { lines(R, 0, 7); R(10, 4, 7, 12, BR); R(10, 14, 12, 5, BR); R(10, 4, 7, 2, '#dfa66d'); R(9, 19, 14, 3, W); R(12, 8, 4, 1, Y); R(12, 11, 4, 1, Y); },
+      speed: function(R) { lines(R, 0, 6); R(9, 7, 6, 10, RED); R(9, 5, 3, 3, RED); R(14, 10, 5, 7, RED); R(18, 13, 5, 4, W); R(14, 9, 2, 2, W); R(16, 11, 2, 2, W); R(10, 12, 2, 4, Y); R(12, 13, 2, 3, Y); R(8, 17, 16, 3, W); R(8, 20, 16, 1, GRAY); },
       maxhp: function(R, E) { heart(E, R, 11, 11, 1.3, RED); E(6, 7, 2, 2, '#ffb3ba'); plus(R, 16, 14, G); },
       orbit: function(R, E) { E(12, 12, 10, 10, '#2fe0e1'); E(12, 12, 8.6, 8.6, null); E(12, 12, 3.5, 3.5, '#b87a43'); R(11, 7, 2, 2, G); fruit(E, R, 12, 3, 2.8); fruit(E, R, 4, 16, 2.8); fruit(E, R, 20, 16, 2.8); },
-      xpboost: function(R) { for (let i = 0; i < 8; i++) { R(8 - i, 4 + i, 2 * i + 1, 1, BLUE); R(1 + i, 12 + i, 15 - 2 * i, 1, '#1a7fd0'); } R(6, 8, 2, 3, W); up(R, 16, 2); },
+      xpboost: function(R, E) { R(2, 4, 20, 14, '#c9b27a'); R(3, 5, 18, 12, '#fff4d0'); R(7, 7, 10, 2, '#3a3a44'); R(5, 11, 11, 1, GRAY); R(5, 13, 8, 1, GRAY); R(14, 17, 2, 6, RED); R(18, 17, 2, 6, RED); E(17, 15, 3.6, 3.6, RED); E(17, 15, 1.8, 1.8, Y); up(R, 0, 14); },
       pollojb: function(R) { R(5, 12, 14, 4, '#1d3527'); R(4, 15, 16, 4, '#1d3527'); R(5, 19, 14, 2, '#14100f'); R(11, 14, 2, 3, Y); R(9, 1, 6, 2, Y); R(14, 2, 2, 3, Y); R(11, 4, 4, 2, Y); R(11, 6, 2, 2, Y); R(11, 9, 2, 2, Y); R(2, 4, 2, 4, W); R(20, 4, 2, 4, W); },
       ally: function(R, E) { E(8, 8, 5, 5, GRAY); R(6, 5, 2, 2, W); R(8, 12, 4, 4, '#3a3a44'); R(10, 15, 4, 7, '#3a3a44'); note(E, R, 15, 3, '#2fe0e1'); plus(R, 16, 16, G); },
       tongo: function(R, E) { E(12, 3, 6, 2.4, Y); E(12, 3, 3.5, 1, null); E(3, 12, 3.5, 5, W); E(21, 12, 3.5, 5, W); note(E, R, 8, 9, Y); },
@@ -2026,8 +2026,8 @@
       evo_orbit: function(R, E) { E(12, 14, 9, 9, '#2fe0e1'); E(12, 14, 7.6, 7.6, null); fruit(E, R, 4, 14, 3); fruit(E, R, 20, 14, 3); up(R, 9, 1); },
       '360': function(R, E) { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; fruit(E, R, 12 + Math.cos(a) * 9, 12 + Math.sin(a) * 9, 2.4); } E(12, 12, 3, 3, '#b87a43'); },
       mega: function(R, E) { fruit(E, R, 14, 13, 9); lines(R, 0, 8); },
-      ciclon: function(R, E) { shield(R, BLUE, '#7ef2f3'); R(8, 7, 9, 2, W); R(15, 9, 2, 3, W); R(9, 12, 8, 2, W); R(8, 10, 2, 3, W); },
-      explosivo: function(R, E) { [[0,10],[20,10],[10,0],[10,20],[3,3],[17,3],[3,17],[17,17]].forEach(function(q) { R(q[0], q[1], 4, 4, '#ff8811'); }); E(12, 12, 8, 8, Y); E(12, 12, 4, 4, W); },
+      ciclon: function(R, E) { E(12, 12, 11, 11, BLUE); E(12, 12, 9.4, 9.4, null); R(4, 17, 3, 3, BR); R(6, 15, 3, 3, BR); R(8, 13, 3, 3, BR); R(10, 11, 2, 3, '#dfa66d'); R(12, 9, 2, 3, '#dfa66d'); R(14, 7, 4, 2, '#dfa66d'); R(18, 9, 2, 4, '#dfa66d'); R(15, 13, 4, 2, '#dfa66d'); R(14, 15, 2, 3, '#dfa66d'); fruit(E, R, 12, 3, 2.4); },
+      explosivo: function(R, E) { R(8, 6, 1, 17, '#dfa66d'); R(15, 6, 1, 17, '#dfa66d'); [7, 12, 17].forEach(function(y) { R(6, y, 12, 1, '#dfa66d'); }); R(5, 22, 14, 2, BR); [[4,7,RED],[20,7,BLUE],[4,13,Y],[20,13,G],[4,18,BLUE],[20,18,RED]].forEach(function(q) { E(q[0], q[1], 2.6, 2.6, q[2]); E(q[0], q[1], 1, 1, W); }); E(12, 4, 4, 4, Y); E(12, 4, 2, 2, W); R(11, 11, 2, 2, RED); R(11, 15, 2, 2, Y); },
       melon: function(R, E) { E(12, 11, 11, 10, '#27ae60'); R(0, 0, 24, 8, null); E(12, 9, 10, 9, '#ff4757'); R(0, 0, 24, 8, null); [[7,11],[12,13],[17,11],[10,16],[15,16]].forEach(function(q) { R(q[0], q[1], 2, 2, '#1a1a1a'); }); },
       mandarina: function(R, E) { fruit(E, R, 12, 14, 8); R(14, 3, 5, 3, G); },
       susy13: function(R) {
@@ -2068,9 +2068,9 @@
 
   const SHOP_CATALOG = [
     { id:'aji', region:-1, ico:'🌶️', name:'Ají carretillero', price:12, desc:'Tus golpes <b>queman fuerte</b> a enemigos y jefes durante <b>5 s</b>.' },
-    { id:'salchipapa', region:-1, ico:'🍟', name:'Salchipapa full', price:14, desc:'Cura <b>75%</b>, da <b>+40 HP</b> máximos y un escudo para <b>4 golpes</b>.' },
+    { id:'salchipapa', region:-1, ico:'🍟', name:'Salchipapa con todas sus cremas', price:14, desc:'Cura <b>75%</b>, da <b>+40 HP</b> máximos y un escudo para <b>4 golpes</b>.' },
     { id:'chicha', region:-1, ico:'🥤', name:'Chicha morada', price:12, desc:'<b>+35%</b> de cadencia y <b>+20%</b> de velocidad.' },
-    { id:'anticucho', region:-1, ico:'🍢', name:'Anticucho corazón', price:16, desc:'<b>+35%</b> de golpe crítico (daño <b>x2.2</b>).' },
+    { id:'anticucho', region:-1, ico:'🍢', name:'Anticucho de corazón', price:16, desc:'<b>+35%</b> de golpe crítico (daño <b>x2.2</b>).' },
     { id:'paparellena', region:-1, ico:'🥟', name:'Papa rellena bomba', price:18, desc:'Sueltas una <b>gran</b> papa explosiva cada <b>3.5 s</b>.' },
     { id:'caldo', region:-1, ico:'🥣', name:'Caldo levanta-muertos', price:28, desc:'Si caes, revives <b>una vez</b> con <b>toda</b> la vida.' },
     { id:'ceviche', region:0, ico:'🐟', name:'Ceviche al paso', price:15, desc:'Solo Costa: <b>+50%</b> de cadencia permanente.' },
@@ -2341,21 +2341,21 @@
     gameState = 'upgrade';
     hideAllScreens();
     sfxFanfare();
-    upgradeSub.textContent = 'Nivel ' + player.level + ' • Elige una mejora';
+    upgradeSub.textContent = 'Nivel ' + player.level + ' • Elige tu mejora, causa';
 
     const evoPool = [];
     if (player.upgrades.multishot >= 4 && !player.evolutions.multishot) {
       evoPool.push({
         id: 'evo_multishot', evoKey: 'multishot', ico: '⚡',
-        name: 'Evolucionar Multidisparo', cls: 'card-evo', tag: 'EVO',
-        desc: function() { return 'Elige: <b>360° Frutal</b> o <b>Mega Fruta</b>.'; }
+        name: 'Evoluciona la yapa', cls: 'card-evo', tag: 'EVO',
+        desc: function() { return 'Elige: <b>¡Bajan los cerros!</b> o <b>Fruta al por mayor</b>.'; }
       });
     }
     if (player.upgrades.orbit >= 4 && !player.evolutions.orbit) {
       evoPool.push({
         id: 'evo_orbit', evoKey: 'orbit', ico: '⚡',
-        name: 'Evolucionar Escudo', cls: 'card-evo', tag: 'EVO',
-        desc: function() { return 'Elige: <b>Ciclón de cáscara</b> o <b>Satélites explosivos</b>.'; }
+        name: 'Evoluciona la ronda', cls: 'card-evo', tag: 'EVO',
+        desc: function() { return 'Elige: <b>Ronda con chicote</b> o <b>Castillo de fiesta patronal</b>.'; }
       });
     }
 
@@ -2384,7 +2384,7 @@
         card.addEventListener('click', function() { openEvoScreen(u.evoKey); });
       } else {
         const lvl = player.upgrades[u.id] || 0;
-        const uTitle = (u.id === 'ally' && ally) ? (ally.who === 'teto' ? 'Kasane Teto' : 'Hatsune Miku') : u.name;
+        const uTitle = (u.id === 'ally' && ally) ? (ally.who === 'teto' ? 'Teto cumbiambera' : 'Miku chichera') : u.name;
         card = buildCard(u.cls || '', icon(u.id), uTitle, lvl === 0 ? '¡NUEVO!' : 'NV ' + (lvl + 1), u.desc(lvl), statTag(u.id) + levelPips(lvl, u.max));
         card.addEventListener('click', function() { applyUpgrade(u.id); });
       }
@@ -2401,22 +2401,22 @@
     const isMelon = player.facet === 'sandia';
     let opts = [];
     if (evoKey === 'multishot') {
-      evoTitle.textContent = '⚡ EVOLUCIÓN: MULTIDISPARO';
+      evoTitle.textContent = '⚡ EVOLUCIÓN: CON SU YAPA';
       evoSub.textContent = 'Elige uno. Dura toda la partida.';
       opts = [
-        { val: '360', cls: 'card-rare', tag: 'ÁREA', ico: '🌀', title: '360° Frutal',
-          desc: 'Cada <b>3 ráfagas</b> lanzas además <b>10 frutas</b> en todas direcciones.' },
-        { val: 'mega', cls: 'card-evo', tag: 'PODER', ico: isMelon ? '🍉' : '🍊', title: 'Mega Fruta',
-          desc: 'Un solo proyectil gigante: daño <b>x3.1</b>, atraviesa hasta <b>4</b> objetivos y explota.' }
+        { val: '360', cls: 'card-rare', tag: 'ÁREA', ico: '🌀', title: '¡Bajan los cerros!',
+          desc: 'Como cuando canta Chacalón: cada <b>3 ráfagas</b> lanzas además <b>10 frutas</b> en todas direcciones.' },
+        { val: 'mega', cls: 'card-evo', tag: 'PODER', ico: isMelon ? '🍉' : '🍊', title: 'Fruta al por mayor',
+          desc: 'Recién bajada del camión en La Parada. Un solo proyectil gigante: daño <b>x3.1</b>, atraviesa hasta <b>4</b> objetivos y explota.' }
       ];
     } else {
-      evoTitle.textContent = '⚡ EVOLUCIÓN: ESCUDO ORBITAL';
+      evoTitle.textContent = '⚡ EVOLUCIÓN: RONDA CAMPESINA';
       evoSub.textContent = 'Elige uno. Dura toda la partida.';
       opts = [
-        { val: 'ciclon', cls: 'card-rare', tag: 'DEFENSA', ico: '🌪️', title: 'Ciclón de cáscara',
-          desc: 'Giran <b>85% más rápido</b>, empujan enemigos y <b>bloquean proyectiles</b> pequeños.' },
-        { val: 'explosivo', cls: 'card-evo', tag: 'ATAQUE', ico: '💥', title: 'Satélites explosivos',
-          desc: 'Orbitan más lejos y al golpear sueltan una <b>explosión en área</b>.' }
+        { val: 'ciclon', cls: 'card-rare', tag: 'DEFENSA', ico: '🌪️', title: 'Ronda con chicote',
+          desc: 'Justicia rondera: giran <b>85% más rápido</b>, empujan enemigos y <b>bloquean proyectiles</b> pequeños.' },
+        { val: 'explosivo', cls: 'card-evo', tag: 'ATAQUE', ico: '💥', title: 'Castillo de fiesta patronal',
+          desc: 'Paga el mayordomo: orbitan más lejos y al golpear sueltan una <b>explosión en área</b>.' }
       ];
     }
     opts.forEach(function(o) {
@@ -2431,7 +2431,7 @@
     player.evolutions[evoKey] = facetVal;
     sfxFanfare();
     addParticles(player.x, player.y, '#ffd32a', 22, 180);
-    addFloatText(player.x, player.y - 42, '⚡ ' + label + '!', '#ffd32a', 15);
+    addFloatText(player.x, player.y - 42, '⚡ ' + label, '#ffd32a', 15);
     hideAllScreens();
     gameState = 'playing';
     updateHUD();
@@ -2598,7 +2598,7 @@
     player.upgrades.ally = 1;
     ally = { who: who, active: true, timer: 12, cd: 12, fireCd: 0.35, x: player.x - 45, y: player.y };
     const aName = who === 'miku' ? 'HATSUNE MIKU' : 'KASANE TETO';
-    showBanner('🎤 ¡' + aName + ' SE UNE!', 'Ahora podrás mejorarla al subir de nivel', 3.4, who === 'miku' ? '#00d2d3' : '#ff4757');
+    showBanner('🎤 ¡' + aName + ' SE UNE!', '¡Hay pollada bailable! Mejórala al subir de nivel', 3.4, who === 'miku' ? '#00d2d3' : '#ff4757');
     startTravelCutscene(bossDuoIdx);
   }
 
@@ -3367,7 +3367,7 @@
         if (ally.cd <= 0) {
           ally.active = true;
           ally.timer = 10 + player.upgrades.ally * 2;
-          addFloatText(player.x, player.y - 38, ally.who === 'miku' ? '🎤 ¡MIKU AL ESCENARIO!' : '🎤 ¡TETO AL ESCENARIO!', ally.who === 'miku' ? '#00d2d3' : '#ff4757', 14);
+          addFloatText(player.x, player.y - 38, ally.who === 'miku' ? '🎤 ¡MIKU PONE LA CUMBIA!' : '🎤 ¡TETO PRENDE LA POLLADA!', ally.who === 'miku' ? '#00d2d3' : '#ff4757', 14);
         }
       }
     }
@@ -4305,10 +4305,10 @@
     if (player.antiHeal > 0) addPill('💉 SIN CURACIÓN: ' + player.antiHeal.toFixed(1) + 's', '#00d2d3');
     if (coimeador) addPill('🐢 RALENTIZADO', '#ff9f43');
     if (coimeroCooldown > 0) addPill('🛡️ SIN COIMEROS: ' + Math.ceil(coimeroCooldown) + 's', '#2ecc71');
-    if (player.evolutions.multishot === '360') addPill('🌀 360° FRUTAL', '#00d2d3');
-    else if (player.evolutions.multishot === 'mega') addPill('🍉 MEGA FRUTA', '#ffd32a');
-    if (player.evolutions.orbit === 'ciclon') addPill('🌪️ CICLÓN CÁSCARA', '#7ef2f3');
-    else if (player.evolutions.orbit === 'explosivo') addPill('💥 SATÉLITES EXP.', '#ff9f43');
+    if (player.evolutions.multishot === '360') addPill('🌀 BAJAN LOS CERROS', '#00d2d3');
+    else if (player.evolutions.multishot === 'mega') addPill('🍉 AL POR MAYOR', '#ffd32a');
+    if (player.evolutions.orbit === 'ciclon') addPill('🌪️ RONDA CON CHICOTE', '#7ef2f3');
+    else if (player.evolutions.orbit === 'explosivo') addPill('🎆 CASTILLO PATRONAL', '#ff9f43');
     if (polloJb) addPill(polloJb.active ? '🐥 POLLO JB: ' + Math.ceil(polloJb.timer) + 's' : '🐥 JB EN: ' + Math.ceil(polloJb.cd) + 's', '#ffd32a');
     if (tongo) addPill(tongo.active ? '👼 TONGO: ' + Math.ceil(tongo.timer) + 's' : '👼 TONGO EN: ' + Math.ceil(tongo.cd) + 's', '#ffeaa7');
     if (ally) {
