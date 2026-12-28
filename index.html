@@ -116,11 +116,11 @@
   }
 
   #btn-finta {
-    position: fixed; right: 18px; bottom: 26px; width: 82px; height: 82px; pointer-events: auto; cursor: pointer; touch-action: none;
-    border-radius: 50%; border: 3px solid rgba(245, 215, 110, 0.75); background: rgba(18, 22, 20, 0.42); color: #fff8e7;
-    font-family: 'Pixelify Sans', monospace; font-size: 18px; font-weight: 700; text-shadow: 1px 1px 0 #000; box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+    position: fixed; right: 16px; bottom: 24px; width: 90px; height: 90px; padding: 0; pointer-events: auto; cursor: pointer; touch-action: none;
+    border: 0; border-radius: 50%; background: none; -webkit-tap-highlight-color: transparent;
   }
-  #btn-finta:active { background: rgba(245, 215, 110, 0.4); }
+  #btn-finta canvas { display: block; width: 90px; height: 90px; image-rendering: pixelated; pointer-events: none; }
+  #btn-finta:active canvas { transform: translateY(3px); filter: brightness(1.35); }
 
   /* ===== EVENT BANNER ===== */
   #event-banner {
@@ -312,7 +312,7 @@
     <button class="action-btn" id="btn-bribe">💸 ARREGLAR COIMA</button>
     <button class="action-btn" id="btn-gaaa">🤡 ¡GAAA! (E)</button>
   </div>
-  <button id="btn-finta" title="Finta: esquiva (Espacio)">FINTA</button>
+  <button id="btn-finta" title="Finta: esquiva (Espacio)" aria-label="FINTA"><canvas width="30" height="30"></canvas></button>
 </div>
 
 <!-- ===== BOSS BAR ===== -->
@@ -5857,10 +5857,42 @@
     e.preventDefault();                 // que la barra no active un botón con foco
     if (!e.repeat) doFinta();
   });
+  // Botón en pixel art: 30x30 píxeles ampliados x3, con letras propias para no depender de la fuente
+  const FINTA_GLYPHS = {
+    F:['111','100','110','100','100'], I:['1','1','1','1','1'], N:['10001','11001','10101','10011','10001'], T:['111','010','010','010','010'], A:['010','101','111','101','101'],
+    0:['111','101','101','101','111'], 1:['010','110','010','010','111'], 2:['111','001','111','100','111'], 3:['111','001','111','001','111'], 4:['101','101','111','001','001'],
+    5:['111','100','111','001','111'], 6:['111','100','111','101','111'], 7:['111','001','001','010','010'], 8:['111','101','111','101','111'], 9:['111','101','111','001','111'], '.':['0','0','0','0','1']
+  };
+  const fintaCtx = btnFinta.querySelector('canvas').getContext('2d');
+  let fintaDrawn = '';
   function updateFintaButton() {
-    const cd = Math.max(0, player.dashCd);
-    btnFinta.textContent = cd > 0 ? cd.toFixed(1) : 'FINTA';
-    btnFinta.style.opacity = cd > 0 ? '0.7' : '1';
+    const cd = Math.max(0, player.dashCd), ready = cd <= 0;
+    const txt = ready ? 'FINTA' : cd.toFixed(1);
+    if (txt === fintaDrawn) return;
+    fintaDrawn = txt;
+    btnFinta.setAttribute('aria-label', txt);
+    const fill = ready ? 1 : 1 - cd / fintaCd(player.upgrades.finta || 0), c = fintaCtx;
+    c.clearRect(0, 0, 30, 30);
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) {
+      const d = Math.hypot(x - 14.5, y - 14.5);
+      if (d > 14.6) continue;
+      const gold = (29 - y) / 29 <= fill;          // el aro se llena de abajo hacia arriba
+      if (d > 13.5) c.fillStyle = 'rgba(16, 20, 16, 0.85)';
+      else if (d > 11.6) c.fillStyle = !gold ? 'rgba(70, 76, 68, 0.75)' : (x + y < 22 ? '#fff0a8' : (x + y > 38 ? '#b8892e' : '#f5d76e'));
+      else if (d > 10.6) c.fillStyle = 'rgba(16, 20, 16, 0.7)';
+      else c.fillStyle = 'rgba(18, 22, 20, 0.42)';
+      c.fillRect(x, y, 1, 1);
+    }
+    const glyphs = txt.split('').map(function(ch) { return FINTA_GLYPHS[ch]; });
+    const w = glyphs.reduce(function(n, g) { return n + g[0].length + 1; }, -1);
+    [[1, 'rgba(0, 0, 0, 0.85)'], [0, ready ? '#fff8e7' : '#d8d2b8']].forEach(function(pass) {
+      let gx = Math.round(15 - w / 2);
+      c.fillStyle = pass[1];
+      glyphs.forEach(function(g) {
+        g.forEach(function(row, y) { for (let x = 0; x < row.length; x++) if (row[x] === '1') c.fillRect(gx + x, 12 + y + pass[0], 1, 1); });
+        gx += g[0].length + 1;
+      });
+    });
   }
 
   // ===== MAIN RAF LOOP =====
