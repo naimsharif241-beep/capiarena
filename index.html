@@ -115,6 +115,12 @@
     border-color: #ffd32a;
   }
 
+  #btn-finta {
+    position: fixed; right: 18px; bottom: 26px; width: 82px; height: 82px; pointer-events: auto; cursor: pointer; touch-action: none;
+    border-radius: 50%; border: 4px solid #ffd32a; background: radial-gradient(circle at 35% 30%, #ff4fa3, #8e44ad); color: #fff;
+    font-family: 'Pixelify Sans', monospace; font-size: 18px; font-weight: 700; text-shadow: 1px 1px 0 #000; box-shadow: 0 4px 0 #000;
+  }
+
   /* ===== EVENT BANNER ===== */
   #event-banner {
     position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
@@ -305,6 +311,7 @@
     <button class="action-btn" id="btn-bribe">💸 ARREGLAR COIMA</button>
     <button class="action-btn" id="btn-gaaa">🤡 ¡GAAA! (E)</button>
   </div>
+  <button id="btn-finta" title="Finta: esquiva (Espacio)">FINTA</button>
 </div>
 
 <!-- ===== BOSS BAR ===== -->
@@ -335,8 +342,8 @@
     </div>
     <button class="btn-arcade" id="btn-play">▶ JUGAR</button>
     <div class="controls-hint">
-      🎮 <b>PC:</b> WASD / Flechas para mover • Disparo automático • P para pausa<br>
-      📱 <b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla
+      🎮 <b>PC:</b> WASD / Flechas para mover • <b>Espacio</b> para la finta (esquive) • Disparo automático • P para pausa<br>
+      📱 <b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla • Botón <b>FINTA</b> para esquivar
     </div>
   </div>
 </div>
@@ -2025,15 +2032,15 @@
         quote:'"¡Disolver... disolver temporalmente el Congreso! ¡Soy inocente!"' }
     ],
     [
-      { id:'alan', name:'ALAN GARCÍA', sub:'Jefe 1/2 — Sierra (Andes)', hp:11200, spd:115, dmg:26, color:'#e74c3c',
+      { id:'alan', name:'ALAN GARCÍA', sub:'Jefe 1/2 — Sierra (Andes)', hp:9800, spd:115, dmg:26, color:'#e74c3c',
         quote:'"¡Visionario ese coju...! ¡Demuéstrenlo pues, im...!"' },
-      { id:'castillo', name:'PEDRO CASTILLO', sub:'Jefe 2/2 — Sierra (Andes)', hp:13600, spd:108, dmg:30, color:'#c0392b',
+      { id:'castillo', name:'PEDRO CASTILLO', sub:'Jefe 2/2 — Sierra (Andes)', hp:11200, spd:108, dmg:30, color:'#c0392b',
         quote:'"El pollo... ¿está vivo o está muerto? ¡Palabra de maestro!"' }
     ],
     [
-      { id:'vizcarra', name:'MARTÍN VIZCARRA', sub:'Jefe 1/2 — Selva (Amazonía)', hp:18500, spd:124, dmg:35, color:'#00d2d3',
+      { id:'vizcarra', name:'MARTÍN VIZCARRA', sub:'Jefe 1/2 — Selva (Amazonía)', hp:13800, spd:124, dmg:35, color:'#00d2d3',
         quote:'"¡A poner el hombro! ¡Yo solo fui voluntario... mi bebito fiu fiu!"' },
-      { id:'dina', name:'DINA BOLUARTE', sub:'Jefa Final 2/2 — Selva (Amazonía)', hp:23000, spd:122, dmg:40, color:'#ffd32a',
+      { id:'dina', name:'DINA BOLUARTE', sub:'Jefa Final 2/2 — Selva (Amazonía)', hp:16500, spd:122, dmg:40, color:'#ffd32a',
         quote:'"¡Menú de diez soles! ¡Con diez soles alcanza para sopa, segundo y postrecito!"' }
     ]
   ];
@@ -2374,10 +2381,11 @@
       invuln: 0, slowTimer: 0, antiHeal: 0, ampayTimer: 0, feTimer: 0, susyDmgTimer: 0, fireCd: 0.2, orbitAngle: 0, bombCd: 5.5,
       burstCount: 0, orbitPulseCd: [0, 0, 0, 0, 0],
       evolutions: { multishot: null, orbit: null },
-      upgrades: { damage:0, firerate:0, multishot:0, speed:0, maxhp:0, orbit:0, xpboost:0, pollojb:0, ally:0, tongo:0, labia:0 },
+      upgrades: { damage:0, firerate:0, multishot:0, speed:0, maxhp:0, orbit:0, xpboost:0, pollojb:0, ally:0, tongo:0, labia:0, finta:0, cerros:0, combi:0, yapeo:0, viveza:0 },
       buffs: { burn:false, shields:0, fireBonus:0, spdBonus:0, crit:0, bombs:false, revive:false, windImmune:false, dmgBonus:0, cdHaste:0 }
     };
 
+    initCapiSkills();
     generateRegionProps(0);
     hudRegion.textContent = regionConfigs[0].emoji + ' ' + regionConfigs[0].name;
     hudFacet.textContent = facet === 'sandia' ? '🍉 SANDÍAS' : '🍊 MANDARINAS';
@@ -2551,8 +2559,8 @@
   // ===== ENEMY RESISTANCE & SPAWN =====
   function getEnemyScale(isPnpUnit) {
     const minPassed = elapsed / 60;
-    const baseProgress = 1 + minPassed * 0.62 + Math.pow(minPassed, 1.38) * 0.28 + (player.level - 1) * 0.34 + regionIndex * 0.85;
-    const pnpToughness = isPnpUnit ? (1.28 + regionIndex * 0.32 + Math.min(1.4, minPassed * 0.14)) : 1.0;
+    const baseProgress = 1 + minPassed * 0.35 + Math.pow(minPassed, 1.38) * 0.06 + (player.level - 1) * 0.15 + regionIndex * 0.35;
+    const pnpToughness = isPnpUnit ? (1.05 + regionIndex * 0.05 + Math.min(0.2, minPassed * 0.025)) : 1.0;
     return baseProgress * pnpToughness;
   }
 
@@ -2600,7 +2608,7 @@
       }
     } else if (regionIndex === 1) {
       if (r < 0.42) {
-        e = { kind:'pnp_sierra', x:ex, y:ey, r:16, hp:60*scalePnp, maxHp:60*scalePnp, spd:76, dmg:12, spr:sprPnpSierra, kbRes:getEnemyKbRes(0.38), shootCd:0 };
+        e = { kind:'pnp_sierra', x:ex, y:ey, r:16, hp:48*scalePnp, maxHp:48*scalePnp, spd:76, dmg:12, spr:sprPnpSierra, kbRes:getEnemyKbRes(0.38), shootCd:0 };
       } else if (r < 0.68) {
         e = { kind:'huaraca', x:ex, y:ey, r:15, hp:38*scaleMob, maxHp:38*scaleMob, spd:67, dmg:12, spr:sprHuaraca, kbRes:getEnemyKbRes(0.7), shootCd:2.3 };
       } else if (r < 0.86) {
@@ -2610,7 +2618,7 @@
       }
     } else {
       if (r < 0.40) {
-        e = { kind:'pnp_selva', x:ex, y:ey, r:15, hp:70*scalePnp, maxHp:70*scalePnp, spd:90, dmg:14, spr:sprPnpSelva, kbRes:getEnemyKbRes(0.35), shootCd:0 };
+        e = { kind:'pnp_selva', x:ex, y:ey, r:15, hp:56*scalePnp, maxHp:56*scalePnp, spd:90, dmg:14, spr:sprPnpSelva, kbRes:getEnemyKbRes(0.35), shootCd:0 };
       } else if (r < 0.68) {
         e = { kind:'zancudo', x:ex, y:ey, r:11, hp:22*scaleMob, maxHp:22*scaleMob, spd:142, dmg:10, spr:sprZancudo, kbRes:getEnemyKbRes(0.85), shootCd:0 };
       } else if (r < 0.86) {
@@ -2620,6 +2628,7 @@
       }
     }
     e.hitFlash = 0; e.burn = 0; e.orbCd = 0;
+    if (isPnpKind(e.kind)) toughenPnp(e);
     enemies.push(e);
   }
 
@@ -2634,10 +2643,12 @@
       id: def.id, name: def.name, sub: def.sub, color: def.color, rank: bossRank,
       x: player.x, y: player.y - 235, r: 34,
       hp: bossHp, maxHp: bossHp, spd: def.spd, dmg: def.dmg,
+      phase: 1, patCd: 6, patTimer: 0, glide: 0, tired: 0, lead: false,
       atkCd: 1.05, specCd: 2.6, sigCd: 5, dashTimer: 0, dashVx: 0, dashVy: 0,
       chargeWarn: 0, chargeAng: 0,
       burn: 0, hitFlash: 0, orbCd: 0, pullTimer: 0, pushTimer: 0, queuedPush: 0, voiceToggle: 0
     };
+    openArena();
     bossPortrait.width = 132;
     bossPortrait.height = 132;
     const bp = bossPortrait.getContext('2d');
@@ -2690,6 +2701,7 @@
     enemyBullets = [];
     chickens = [];
     lightningZones = [];
+    hazards = []; arena = null;
     boss = null;
     bossBarWrap.style.display = 'none';
     syncBgm(false);
@@ -2874,6 +2886,7 @@
       enemies.push({ kind: k[0], spr: k[1], x: shop.x + gx, y: shop.y + gy, gx: gx, gy: gy, guard: shop,
         r: 15, hp: hp, maxHp: hp, spd: 94, dmg: 11 + regionIndex * 3, kbRes: getEnemyKbRes(0.28), shootCd: 0,
         hitFlash: 0, burn: 0, orbCd: 0 });
+      toughenPnp(enemies[enemies.length - 1]);
     }
   }
 
@@ -2965,6 +2978,11 @@
   // ===== DAMAGE HELPERS =====
   function damagePlayer(amount) {
     if (player.invuln > 0) return;
+    if (Math.random() < (player.upgrades.viveza || 0) * 0.08) {
+      player.invuln = 0.6;
+      addFloatText(player.x, player.y - 30, '😏 ¡YO NO FUI!', '#ffd32a', 14);
+      return;
+    }
     if (player.buffs.shields > 0) {
       player.buffs.shields--;
       player.invuln = 0.7;
@@ -3017,11 +3035,11 @@
     if (player.feTimer > 0 || (player.buffs.crit > 0 && Math.random() < player.buffs.crit)) {
       finalDmg *= 2.2; isCrit = true;
     }
-    const isPnpTarget = !isBoss && (target.kind === 'pnp' || target.kind === 'serenazgo' || target.kind === 'transito' || target.kind === 'pnp_sierra' || target.kind === 'pnp_selva');
     const armor = isBoss
       ? Math.min(0.35, (player.level - 1) * 0.02)
-      : Math.min(isPnpTarget ? 0.62 : 0.48, (player.level - 1) * (isPnpTarget ? 0.036 : 0.028) + regionIndex * (isPnpTarget ? 0.08 : 0.04));
+      : Math.min(0.40, (player.level - 1) * 0.020 + regionIndex * 0.04);
     finalDmg = Math.max(1, finalDmg * (1 - armor));
+    if (isBoss && target.tired > 0) finalDmg *= 1.4;   // premio por sobrevivir al patrón
     target.hp -= finalDmg;
     target.hitFlash = 0.1;
     if (player.buffs.burn) target.burn = 5.0;
@@ -3217,6 +3235,7 @@
     const moveSpd = 188 * spdMult;
     player.x += mx * moveSpd * dt;
     player.y += my * moveSpd * dt;
+    updateCapiSkills(dt, mx, my, moveSpd);
     if (Math.abs(mx) > 0.1) player.facing = mx > 0 ? 1 : -1;
     if (mLen > 0.1) player.anim += dt * 8;
     else player.anim = 0;
@@ -3685,8 +3704,8 @@
     }
     spawnTimer -= dt;
     if (spawnTimer <= 0 && !boss && pendingSecondBossTimer <= 0) {
-      spawnTimer = Math.max(0.28, 1.05 - elapsed / 210);
-      const maxEnemies = Math.min(90, 44 + Math.floor(elapsed / 15) * 4);
+      spawnTimer = Math.max(0.34, 1.15 - elapsed / 260);   // menos policías, pero más peligrosos
+      const maxEnemies = Math.min(56, 30 + Math.floor(elapsed / 15) * 2);
       const waveTier = Math.floor(elapsed / 32) + regionIndex;
       let batch = 1 + Math.min(3, Math.floor(waveTier * 0.75));
       if (enemies.length < 7) batch += 1;
@@ -3694,7 +3713,7 @@
         spawnEnemy(s === 0);
       }
     }
-    if (!boss && pendingSecondBossTimer <= 0 && bossDuoIdx < 3 && elapsed >= nextBossTime) {
+    if (!boss && pendingSecondBossTimer <= 0 && bossDuoIdx < 3 && elapsed >= nextBossTime && !miniPanels.length && ((!miniBoss && !lauraDoor) || elapsed >= nextBossTime + 40)) {
       startBossIntro();
       return;
     }
@@ -3717,7 +3736,7 @@
       if (Math.hypot(player.x - tiaShop.x, player.y - tiaShop.y) > 70) tiaShop.touched = false;
       if (tiaShop.timer <= 0) tiaShop = null;
     }
-    eventTimer -= dt;
+    if (!boss) eventTimer -= dt;      // el jefe ya trae sus propios patrones
     if (eventTimer <= 0) {
       eventTimer = 26 + Math.random() * 10;
       triggerRegionalEvent();
@@ -3841,6 +3860,7 @@
 
     // 11. Update Enemies
     const targetEnt = (polloJb && polloJb.active) ? polloJb : player;
+    countPnpWinding();
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hitFlash > 0) e.hitFlash -= dt;
@@ -3851,7 +3871,7 @@
         score += 10;
         addParticles(e.x, e.y, '#2ecc71', 8, 100);
         const isElite = e.kind === 'toro' || e.kind === 'otorongo' || e.kind === 'motokar';
-        gems.push({ x: e.x, y: e.y, val: isElite ? 6 : 3 });
+        gems.push({ x: e.x, y: e.y, val: getEnemyXp(e) });
         const labiaLvl = player.upgrades.labia || 0;
         const coinChance = 0.72 + labiaLvl * 0.15;
         const billChance = 0.22 + labiaLvl * 0.07;
@@ -3871,6 +3891,7 @@
         e.stunTimer -= dt;
         continue;
       }
+      recycleFarEnemy(e);
       let tgt = targetEnt;
       e.idle = false;
       if (e.guard) {
@@ -3880,9 +3901,13 @@
           e.idle = Math.hypot(tgt.x - e.x, tgt.y - e.y) <= 14;
         }
       }
+      if (e.rank !== undefined && !e.idle && updatePnpSkill(e, dt, tgt)) {
+        if (gameState !== 'playing') return;
+        continue;
+      }
       const dx = tgt.x - e.x, dy = tgt.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      let eSpd = e.spd * (player.ampayTimer > 0 ? 1.55 : 1);
+      let eSpd = e.spd * (player.ampayTimer > 0 ? 1.55 : 1) * (e.hype > 0 ? 1.4 : 1);
       mudPuddles.forEach(function(m) {
         if (Math.hypot(e.x - m.x, e.y - m.y) < m.r) eSpd *= 0.55;
       });
@@ -3971,10 +3996,15 @@
 
       const dx = player.x - boss.x, dy = player.y - boss.y;
       const d = Math.hypot(dx, dy) || 1;
-      const baseA = Math.atan2(dy, dx);
+      // Un disparo apunta a Capi y el siguiente a donde va a estar: correr en línea recta ya no basta
+      const lead = boss.lead ? Math.min(0.9, d / 330) : 0;
+      const baseA = Math.atan2(dy + player.vy * lead, dx + player.vx * lead);
+      const bossBusy = updateBossPattern(dt);
       const bossRank = boss.rank || 0;
 
-      if (boss.chargeWarn > 0) {
+      if (bossBusy) {
+        // quieto: lo mueve updateBossPattern
+      } else if (boss.chargeWarn > 0) {
         boss.chargeWarn -= dt;
         if (boss.chargeWarn <= 0) {
           boss.dashTimer = 0.58;
@@ -4007,7 +4037,7 @@
       const minBossDist = player.r + boss.r;
       if (hitD < minBossDist) {
         const wasInvuln = player.invuln > 0;
-        damagePlayer(boss.dashTimer > 0 ? Math.round(boss.dmg * 1.25) : boss.dmg);
+        if (!(boss.glide > 0 || boss.tired > 0)) damagePlayer(boss.dashTimer > 0 ? Math.round(boss.dmg * 1.25) : boss.dmg);
         let nx, ny;
         if (hitD > 0.01) {
           nx = hitDx / hitD; ny = hitDy / hitD;
@@ -4053,9 +4083,10 @@
       }
 
       // Primary Boss Attack (faster & satirical)
-      boss.atkCd -= dt;
+      if (!bossBusy) boss.atkCd -= dt;
       if (boss.atkCd <= 0 && boss.chargeWarn <= 0) {
-        boss.atkCd = Math.max(0.95, 1.45 - bossRank * 0.09);
+        boss.atkCd = Math.max(1.15, 1.6 - bossRank * 0.08) * (boss.phase === 2 ? 0.9 : 1);
+        boss.lead = !boss.lead;
         if (boss.id === 'keiko') {
           for (let k = 0; k < 5; k++) {
             const a = baseA + (k - 2) * 0.23;
@@ -4106,7 +4137,7 @@
       }
 
       // Extra signature satirical special attack for each boss
-      boss.specCd -= dt;
+      if (!bossBusy) boss.specCd -= dt;
       if (boss.specCd <= 0 && boss.chargeWarn <= 0) {
         boss.specCd = Math.max(2.6, 3.8 - bossRank * 0.22);
         if (boss.id === 'keiko') {
@@ -4181,7 +4212,7 @@
       }
 
       // Tercer ataque: sátira propia de cada jefe
-      boss.sigCd -= dt;
+      if (!bossBusy) boss.sigCd -= dt;
       if (boss.sigCd <= 0 && boss.chargeWarn <= 0 && boss.dashTimer <= 0) {
         boss.sigCd = Math.max(6, 8 - bossRank * 0.3);
         boss.atkCd = Math.max(boss.atkCd, 1.0);
@@ -4220,6 +4251,11 @@
       }
     }
 
+    updateArena();
+    updateHazards(dt);
+    updateGas(dt);
+    if (gameState !== 'playing') return;
+
     // 14. Update Castillo Chickens & Enemy Bullets
     for (let i = chickens.length - 1; i >= 0; i--) {
       const c = chickens[i];
@@ -4251,6 +4287,10 @@
       if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r) {
         damagePlayer(b.dmg);
         if (b.kind === 'cone' || b.kind === 'spit') player.slowTimer = 2.0;
+        if (b.kind === 'papeleta' && soles > 0) {
+          const fine = Math.min(soles, 3 + regionIndex * 3);
+          soles -= fine; addFloatText(player.x, player.y - 40, '🧾 ¡PAPELETA -S/ ' + fine + '!', '#8ef02a', 13);
+        }
         if (b.kind === 'vaccine') {
           player.antiHeal = 3.0;
           addFloatText(player.x, player.y - 40, '💉 ¡SIN CURACIÓN (3s)!', '#00d2d3', 14);
@@ -4277,7 +4317,7 @@
       const d = Math.hypot(player.x - c.x, player.y - c.y);
       if (d < magnet) { c.x += ((player.x - c.x)/(d||1)) * 340 * dt; c.y += ((player.y - c.y)/(d||1)) * 340 * dt; }
       if (d < 22) {
-        soles += c.val; sfxCoin();
+        soles += c.val; sfxCoin(); onSolesPicked(c.val);
         addFloatText(player.x, player.y - 28, '+S/ ' + c.val, '#ffd32a', 13);
         coins.splice(i, 1);
       }
@@ -4353,6 +4393,7 @@
     } else {
       miniBossBarWrap.style.display = 'none';
     }
+    updateFintaButton();
     if (chichaAllies.chupetin) {
       btnGaaa.style.display = 'inline-block';
       if (chichaAllies.chupetinCd <= 0) {
@@ -4704,6 +4745,9 @@
         ctx.restore();
       }
     });
+    drawArena();
+    drawGas();
+    drawCapiCombis();
     if (boss && boss.chargeWarn > 0) {
       ctx.save();
       ctx.translate(boss.x, boss.y);
@@ -4835,6 +4879,7 @@
         ctx.lineWidth = 2; ctx.stroke();
         ctx.restore();
       }
+      if (e.rank !== undefined) { drawPnpTell(e); drawPnpRank(e); }
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       pixelOval(e.x, e.y + 20, 15, 6);
       ctx.save();
@@ -4921,6 +4966,7 @@
       const bxOff = boss.chargeWarn > 0 ? (Math.random() - 0.5) * 5 : 0;
       ctx.drawImage(bspr, Math.round(boss.x - bspr.width/2 + bxOff), Math.round(boss.y - bspr.height/2));
       ctx.restore();
+      drawBossState();
     }
 
     // 11. Allies (Miku/Teto & Ángel Tongo)
@@ -5057,6 +5103,7 @@
 
     enemyBullets.forEach(function(b) {
       if (FX[b.kind]) { drawBossShot(b, elapsed); return; }
+      if (PNP_FX[b.kind]) { const im = PNP_FX[b.kind]; ctx.drawImage(im, Math.round(b.x - im.width / 2), Math.round(b.y - im.height / 2)); return; }
       if (b.kind === 'raaa_enemy') {
         ctx.save(); ctx.translate(b.x, b.y);
         ctx.font = 'bold 11px "Press Start 2P", monospace'; ctx.textAlign = 'center';
@@ -5295,6 +5342,524 @@
       player.invuln = Math.max(player.invuln, 1.5);
       if (p.go) p.go();
     };
+  }
+
+  // ===== PROGRESIÓN PNP: rangos, habilidades y XP =====
+  function isPnpKind(k) { return k === 'pnp' || k === 'serenazgo' || k === 'transito' || k === 'pnp_sierra' || k === 'pnp_selva'; }
+  function getPnpDmgScale() {
+    return Math.min(2.1, 1 + (elapsed / 60) * 0.075 + regionIndex * 0.12);
+  }
+  // Rango 0 suboficial, 1 técnico (1 galón), 2 brigadier (2 galones): más daño, más habilidades y más XP
+  function toughenPnp(e) {
+    const min = elapsed / 60, r = Math.random();
+    const p2 = Math.max(0, Math.min(0.12, (min - 5) * 0.025)), p1 = Math.max(0, Math.min(0.28, (min - 1) * 0.07));
+    e.rank = e.guard ? (regionIndex > 0 ? 1 : 0) : (r < p2 ? 2 : (r < p2 + p1 ? 1 : 0));
+    if (!e.guard) { e.hp *= [1, 1.5, 2.2][e.rank]; e.maxHp = e.hp; }
+    e.dmg = Math.round(e.dmg * getPnpDmgScale() * [1, 1.2, 1.4][e.rank]);
+    e.spd *= (1 + Math.min(0.25, min * 0.02)) * (1 + e.rank * 0.06);
+    e.skill = null; e.skillCd = 1 + Math.random() * 2.5; e.wind = 0; e.lunge = 0; e.combo = 0; e.hype = 0; e.skAng = 0;
+  }
+  // Correr en línea recta ya no deja atrás a todos: quien queda lejos reaparece por delante de Capi
+  function recycleFarEnemy(e) {
+    const ring = Math.max(W, H) * 0.56 + 50;
+    if (e.guard || Math.hypot(e.x - player.x, e.y - player.y) < ring + 380) return;
+    const moving = Math.hypot(player.vx, player.vy) > 20;
+    const a = moving ? Math.atan2(player.vy, player.vx) + (Math.random() - 0.5) * 2.6 : Math.random() * Math.PI * 2;
+    e.x = player.x + Math.cos(a) * ring; e.y = player.y + Math.sin(a) * ring;
+    e.wind = 0; e.lunge = 0;
+  }
+  function getEnemyXp(e) {
+    const elite = e.kind === 'toro' || e.kind === 'otorongo' || e.kind === 'motokar';
+    return (elite ? 6 : 3) + regionIndex + (e.rank || 0) * 3;
+  }
+
+  const PNP_YELL = ['¡DOCUMENTOS!', '¡CIRCULE, CIRCULE!', '¡A LA COMISARÍA!', '¡SOPLE AQUÍ!'];
+  let gasClouds = [], pnpWinding = 0;
+  function countPnpWinding() {
+    pnpWinding = 0;
+    enemies.forEach(function(e) { if (e.wind > 0 || e.lunge > 0) pnpWinding++; });
+  }
+  function pickPnpSkill(e, dist) {
+    const min = elapsed / 60, opts = [];
+    if (e.kind === 'transito') {
+      if (dist < 290 && dist > 90) opts.push('papeleta');
+    } else if (e.kind === 'serenazgo') {
+      if (dist < 330 && (min > 1 || e.rank > 0)) opts.push('pito');
+      if (dist < 125) opts.push('varazo');
+    } else {
+      if (dist < 135) opts.push('varazo', 'varazo');
+      if (dist > 110 && dist < 300 && e.kind === 'pnp_sierra') opts.push('perdigones', 'perdigones');
+      if (dist > 100 && dist < 300 && gasClouds.length < 3 && (min > 2 || e.rank > 0)) opts.push('gas');
+    }
+    return opts.length ? opts[Math.floor(Math.random() * opts.length)] : null;
+  }
+  // Devuelve true mientras la habilidad controla al policía (avisa quieto y luego ejecuta)
+  function updatePnpSkill(e, dt, tgt) {
+    const dx = tgt.x - e.x, dy = tgt.y - e.y, dist = Math.hypot(dx, dy) || 1;
+    if (e.hype > 0) e.hype -= dt;
+    if (e.wind > 0) {
+      e.wind -= dt;
+      if (e.wind <= 0) firePnpSkill(e, tgt);
+    } else if (e.lunge > 0) {
+      e.lunge -= dt;
+      e.x += Math.cos(e.skAng) * 480 * dt; e.y += Math.sin(e.skAng) * 480 * dt;
+      if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) damagePlayer(Math.round(e.dmg * 1.4));
+      if (e.lunge <= 0 && e.combo > 0) {
+        e.combo--; e.wind = e.windMax = 0.45; e.skAng = Math.atan2(dy, dx);
+      }
+      return true;
+    } else {
+      e.skillCd -= dt * (e.hype > 0 ? 1.8 : 1);
+      if (e.skillCd > 0 || pnpWinding >= Math.min(6, 2 + regionIndex + Math.floor(elapsed / 150))) return false;
+      const sk = pickPnpSkill(e, dist);
+      if (!sk) { e.skillCd = 0.3; return false; }
+      e.skill = sk; pnpWinding++;
+      e.skAng = Math.atan2(dy, dx); e.aimX = tgt.x; e.aimY = tgt.y;
+      e.wind = e.windMax = { varazo: 0.5, gas: 0.5, perdigones: 0.7, papeleta: 0.5, pito: 0.6 }[sk];
+      e.combo = sk === 'varazo' ? (e.kind === 'pnp_selva' ? 1 : 0) + (e.rank === 2 ? 1 : 0) : 0;
+      if (sk === 'gas') addFloatText(e.x, e.y - 44, '¡LACRIMÓGENA!', '#dfe6e9', 12);
+      else if (sk === 'papeleta') addFloatText(e.x, e.y - 44, '¡PAPELETA!', '#8ef02a', 12);
+      else if (sk === 'pito') addFloatText(e.x, e.y - 44, '¡REFUERZOS!', '#f2c12e', 12);
+      else if (Math.random() < 0.35) addFloatText(e.x, e.y - 44, PNP_YELL[Math.floor(Math.random() * PNP_YELL.length)], '#ff9f9f', 12);
+    }
+    if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) damagePlayer(e.dmg);
+    return true;
+  }
+  function firePnpSkill(e, tgt) {
+    e.skillCd = (3.6 + Math.random() * 2) * [1, 0.85, 0.7][e.rank];
+    const fan = function(kind, n, spread, spd, r, dmg) {
+      for (let k = 0; k < n; k++) {
+        const a = e.skAng + (k - (n - 1) / 2) * spread;
+        enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: r, dmg: Math.round(dmg), kind: kind, life: 1.7 });
+      }
+    };
+    if (e.skill === 'varazo') { e.lunge = 0.3; playTone(240, 0.08, 'square', 0.04, 120); }
+    else if (e.skill === 'perdigones') { fan('perdigon', 3 + e.rank, 0.2, 330, 6, e.dmg * 0.9); playTone(120, 0.1, 'sawtooth', 0.05, 60); }
+    else if (e.skill === 'papeleta') fan('papeleta', 1 + (elapsed > 90 ? 2 : 0) + e.rank, 0.3, 230, 9, e.dmg * 0.8);
+    else if (e.skill === 'gas') gasClouds.push({ x: e.aimX, y: e.aimY, fx: e.x, fy: e.y, r: 54, warn: 0.85, life: 3.4, dmg: Math.round(e.dmg * 0.6) });
+    else if (e.skill === 'pito') {
+      playTone(1500, 0.18, 'square', 0.04, 1250);
+      shockwaves.push({ x: e.x, y: e.y, maxR: 190, col: '#f2c12e', life: 0.4, maxLife: 0.4 });
+      enemies.forEach(function(o) { if (o.rank !== undefined && Math.hypot(o.x - e.x, o.y - e.y) < 190) o.hype = 3; });
+    }
+  }
+  function updateGas(dt) {
+    for (let i = gasClouds.length - 1; i >= 0; i--) {
+      const g = gasClouds[i];
+      if (g.warn > 0) { g.warn -= dt; continue; }
+      g.life -= dt;
+      if (Math.hypot(player.x - g.x, player.y - g.y) < g.r) {
+        player.slowTimer = Math.max(player.slowTimer, 0.3);
+        damagePlayer(g.dmg);
+      }
+      if (g.life <= 0) gasClouds.splice(i, 1);
+    }
+  }
+  const PNP_FX = {
+    papeleta: pixelArt(14, 16, 2, function(R) {
+      R(1, 1, 12, 14, '#f4f1e4'); R(1, 1, 12, 3, '#2e7d32'); R(3, 6, 8, 1, '#6b665a'); R(3, 8, 6, 1, '#6b665a'); R(3, 11, 5, 2, '#d61f2c');
+    }),
+    perdigon: pixelArt(8, 8, 2, function(R, E) { E(4, 4, 3.2, 3.2, '#2a2a30'); R(2, 2, 2, 2, '#aab4c0'); }),
+    lata: pixelArt(8, 12, 2, function(R) { R(1, 2, 6, 9, '#8d99a6'); R(1, 2, 2, 9, '#c7d0d9'); R(1, 5, 6, 2, '#d61f2c'); R(3, 0, 2, 2, '#2a2a30'); }),
+    llanta: pixelArt(18, 18, 2, function(R, E) { E(9, 9, 8.4, 8.4, '#17171c'); E(9, 9, 6.4, 6.4, '#33333c'); E(9, 9, 3.6, 3.6, '#17171c'); E(9, 9, 2.2, 2.2, '#6e6961'); R(4, 3, 4, 1, '#565662'); })
+  };
+  function drawGas() {
+    gasClouds.forEach(function(g) {
+      if (g.warn > 0) {
+        const p = 1 - g.warn / 0.85;
+        ctx.fillStyle = 'rgba(255, 71, 87, ' + (0.1 + p * 0.2).toFixed(2) + ')'; ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 2;
+        ctx.setLineDash([7, 5]); ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.drawImage(PNP_FX.lata, Math.round(g.fx + (g.x - g.fx) * p - 8), Math.round(g.fy + (g.y - g.fy) * p - 12 - Math.sin(p * Math.PI) * 60));
+        return;
+      }
+      ctx.globalAlpha = Math.min(1, g.life);
+      for (let i = 0; i < 26; i++) {     // humo en bloques, a juego con el pixel art
+        const a = i * 2.4 + elapsed * 0.35, d = g.r * 0.92 * Math.sqrt(i / 26), s = 16 + (i % 3) * 5;
+        ctx.fillStyle = ['rgba(223,230,233,0.5)', 'rgba(178,190,195,0.5)', 'rgba(200,214,180,0.5)'][i % 3];
+        ctx.fillRect(Math.round((g.x + Math.cos(a) * d - s / 2) / 2) * 2, Math.round((g.y + Math.sin(a) * d - s / 2) / 2) * 2, s, s);
+      }
+      ctx.globalAlpha = 1;
+    });
+  }
+  function drawPnpTell(e) {      // debajo del policía: qué va a hacer
+    if (!(e.wind > 0)) return;
+    const p = 1 - e.wind / e.windMax;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    if (e.skill === 'varazo') {
+      ctx.rotate(e.skAng);
+      ctx.fillStyle = 'rgba(255, 71, 87, 0.22)'; ctx.fillRect(0, -16, 150, 32);
+      ctx.fillStyle = 'rgba(255, 71, 87, 0.42)'; ctx.fillRect(0, -16, 150 * p, 32);
+    } else if (e.skill === 'perdigones' || e.skill === 'papeleta') {
+      ctx.strokeStyle = e.skill === 'papeleta' ? '#8ef02a' : '#ff4757'; ctx.lineWidth = 1 + p * 2;
+      ctx.setLineDash([6, 6]); ctx.rotate(e.skAng); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(210, 0); ctx.stroke();
+    } else if (e.skill === 'pito') {
+      ctx.strokeStyle = '#f2c12e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 18 + p * 16, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawPnpRank(e) {      // galones dorados y "!" de refuerzo
+    ctx.fillStyle = '#ffd32a';
+    for (let i = 0; i < (e.rank || 0); i++) {
+      const y = Math.round(e.y) - 50 - i * 6, x = Math.round(e.x);
+      ctx.fillRect(x - 8, y + 2, 4, 3); ctx.fillRect(x - 4, y, 8, 3); ctx.fillRect(x + 4, y + 2, 4, 3);
+    }
+    if (e.hype > 0) { ctx.font = 'bold 14px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.fillText('!', e.x + 18, e.y - 34); }
+  }
+
+  // ===== JEFES: arena cerrada, patrones por esquivar y segunda fase =====
+  let arena = null, hazards = [];
+  const BOSS_PATTERNS = {
+    keiko:    { name: '🗳️ ¡TERCERA VUELTA!',     tip: 'Corre a la zona VERDE antes del conteo',          rage: '¡Otra vez a segunda vuelta!' },
+    alberto:  { name: '⚡ ¡DISOLVER, DISOLVER!',  tip: 'Gira junto con los rayos, no te quedes quieto',    rage: '¡Reelección de la reelección!' },
+    alan:     { name: '📢 ¡BALCONAZO!',           tip: 'Cruza cada onda por su hueco VERDE',              rage: '¡El APRA nunca muere!' },
+    castillo: { name: '🎩 ¡TODOS AL SOMBRERO!',   tip: 'Métete a la sombra VERDE del sombrero',           rage: '¡No más pobres en un país rico!' },
+    vizcarra: { name: '🚻 ¡PICO Y GÉNERO!',       tip: 'Hoy no sales: párate en la franja sin rojo',      rage: '¡Se extiende la cuarentena!' },
+    dina:     { name: '⌚ ¡LA HORA DEL ROLEX!',   tip: 'Esquiva las agujas y cruza las ondas por el hueco', rage: '¡Mi waykicha me lo prestó!' }
+  };
+  function openArena() {
+    arena = { x: player.x, y: player.y, r: 400 };
+    hazards = []; gasClouds = []; combis = []; hailZones = []; chocoStampedes = []; mudPuddles = []; enemyBullets = [];
+    windEvent.active = false;
+    miniBoss = null; lauraDoor = null;      // si el minijefe tardó demasiado, cede la pista
+    enemies = []; tiaShop = null; shopTimer = Math.max(shopTimer, 6);   // la calle se despeja y la Tía recoge su carretilla
+    if (coimeador) { coimeador = null; coimeroCooldown = 15; }
+  }
+  function keepInArena(o, pad) {
+    const dx = o.x - arena.x, dy = o.y - arena.y, d = Math.hypot(dx, dy), m = arena.r - pad;
+    if (d > m) { o.x = arena.x + dx / d * m; o.y = arena.y + dy / d * m; }
+  }
+  function updateArena() {
+    if (!arena || !boss) return;
+    keepInArena(player, player.r + 2);
+    keepInArena(boss, boss.r);
+    const dx = boss.x - player.x, dy = boss.y - player.y, d = Math.hypot(dx, dy) || 1, over = player.r + boss.r - d;
+    if (over > 0) { boss.x += dx / d * over; boss.y += dy / d * over; }   // contra la valla cede el jefe, no Capi
+    pickups.forEach(function(p) { keepInArena(p, 24); });
+  }
+  function addHazard(o) {
+    hazards.push(Object.assign({ x: arena.x, y: arena.y, delay: 0, warn: 1, maxWarn: o.warn || 1, life: 0.35, dmg: Math.round(boss.dmg * 1.2), hit: false }, o));
+  }
+  // ¿El punto (x, y) recibe daño? "at" adelanta el peligro esos segundos
+  function hazardHits(h, x, y, at) {
+    const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const off = function(b) { return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); };
+    if (h.type === 'beam') {
+      const b = h.ang + h.spin * (at || 0), along = dx * Math.cos(b) + dy * Math.sin(b), perp = Math.abs(dy * Math.cos(b) - dx * Math.sin(b));
+      return along > 0 && along < h.len && perp < h.w / 2 + 7;
+    }
+    if (h.type === 'ring') return Math.abs(d - (h.rad + h.spd * (at || 0))) < 18 && off(h.gap) > h.gapHalf;
+    if (h.type === 'vote') return off(h.safe) > h.safeHalf;
+    if (h.type === 'shelter') return !h.spots.some(function(s) { return Math.hypot(x - s.x, y - s.y) < s.r; });
+    const lane = Math.floor(((h.horiz ? dy : dx) + 4200) / 84);
+    return lane % 2 === h.par;
+  }
+  function updateHazards(dt) {
+    for (let i = hazards.length - 1; i >= 0; i--) {
+      const h = hazards[i];
+      if (h.delay > 0) { h.delay -= dt; continue; }
+      if (h.warn > 0) {
+        h.warn -= dt;
+        if (h.warn <= 0) { playTone(h.type === 'ring' ? 190 : 300, 0.16, 'sawtooth', 0.06, 90); if (h.type !== 'ring') { shakeTime = Math.max(shakeTime, 0.12); shakeMag = 4; } }
+        continue;
+      }
+      h.life -= dt;
+      if (h.type === 'beam') h.ang += h.spin * dt;
+      if (h.type === 'ring') h.rad += h.spd * dt;
+      if (!h.hit && player.invuln <= 0 && hazardHits(h, player.x, player.y)) {
+        if (h.type !== 'beam') h.hit = true;
+        damagePlayer(h.dmg);
+        if (gameState !== 'playing') return;
+      }
+      if (h.life <= 0) hazards.splice(i, 1);
+    }
+  }
+  function startBossPattern() {
+    const p2 = boss.phase === 2, lead = 0.8, toP = Math.atan2(player.y - arena.y, player.x - arena.x);
+    const sign = Math.random() < 0.5 ? 1 : -1, info = BOSS_PATTERNS[boss.id];
+    let end = 0;
+    const ring = function(delay, gap, spd) {
+      const life = arena.r / spd;
+      addHazard({ type: 'ring', delay: delay, warn: 0.6, rad: 30, spd: spd, gap: gap, gapHalf: p2 ? 0.5 : 0.56, life: life });
+      end = Math.max(end, delay + 0.6 + life);
+    };
+    if (boss.id === 'keiko') {
+      let safe = toP;
+      const w = p2 ? 1.15 : 1.4;
+      for (let i = 0; i < (p2 ? 4 : 3); i++) {
+        safe += (Math.random() < 0.5 ? 1 : -1) * (0.75 + Math.random() * 0.4);
+        addHazard({ type: 'vote', delay: lead + i * (w + 0.3), warn: w, safe: safe, safeHalf: 0.6, round: i + 1 });
+        end = lead + (i + 1) * (w + 0.3);
+      }
+    } else if (boss.id === 'alberto') {
+      const n = p2 ? 4 : 3;
+      for (let i = 0; i < n; i++) addHazard({ type: 'beam', delay: lead, warn: 1.1, ang: toP + Math.PI / n + i * Math.PI * 2 / n, spin: sign * (p2 ? 0.75 : 0.6), len: arena.r, w: 26, life: 4.6, col: '#fff36b' });
+      end = lead + 5.7;
+    } else if (boss.id === 'alan') {
+      let gap = toP + (Math.random() - 0.5);
+      for (let i = 0; i < (p2 ? 5 : 3); i++) { ring(lead + i * (p2 ? 1.2 : 1.35), gap, p2 ? 215 : 190); gap += (Math.random() < 0.5 ? 1 : -1) * (0.5 + Math.random() * 0.3); }
+    } else if (boss.id === 'castillo') {
+      const w = p2 ? 1.6 : 1.9;
+      let from = { x: player.x, y: player.y };
+      for (let i = 0; i < (p2 ? 3 : 2); i++) {
+        const spots = [];
+        for (let tries = 0; spots.length < (p2 ? 1 : 2) && tries < 60; tries++) {
+          const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 70, s = { x: from.x + Math.cos(a) * d, y: from.y + Math.sin(a) * d, r: 60 };
+          const c = Math.hypot(s.x - arena.x, s.y - arena.y);
+          if (c < arena.r - 70 && c > 115 && !spots.some(function(q) { return Math.hypot(q.x - s.x, q.y - s.y) < 150; })) spots.push(s);
+        }
+        if (!spots.length) spots.push({ x: arena.x + Math.cos(toP) * 180, y: arena.y + Math.sin(toP) * 180, r: 60 });
+        addHazard({ type: 'shelter', delay: lead + i * (w + 0.35), warn: w, spots: spots });
+        from = spots[0]; end = lead + (i + 1) * (w + 0.35);
+      }
+    } else if (boss.id === 'vizcarra') {
+      const w = p2 ? 0.85 : 1.05;
+      for (let i = 0; i < (p2 ? 6 : 4); i++) {
+        addHazard({ type: 'lanes', delay: lead + i * (w + 0.25), warn: w, horiz: Math.floor(i / 2) % 2 === 1, par: i % 2 });
+        end = lead + (i + 1) * (w + 0.25);
+      }
+    } else {
+      [[arena.r, 0.8, 20], [230, 0.32, 36]].concat(p2 ? [[arena.r, 0.8, 20]] : []).forEach(function(q, i) {
+        addHazard({ type: 'beam', delay: lead, warn: 1.1, ang: toP + [Math.PI * 0.6, -Math.PI * 0.6, Math.PI * 1.6][i], spin: sign * q[1], len: q[0], w: q[2], life: 4.4, col: '#ffd32a' });
+      });
+      let gap = toP + (Math.random() - 0.5);
+      for (let i = 0; i < (p2 ? 4 : 2); i++) { ring(lead + 5.3 + i * 1.15, gap, 215); gap += (Math.random() < 0.5 ? 1 : -1) * (0.5 + Math.random() * 0.3); }
+    }
+    boss.glide = lead; boss.patTimer = end;
+    boss.pullTimer = boss.pushTimer = boss.queuedPush = 0;
+    boss.atkCd = Math.max(boss.atkCd, 0.9); boss.specCd = Math.max(boss.specCd, 1.8); boss.sigCd = Math.max(boss.sigCd, 2.5);
+    showBanner(info.name, info.tip, 2.6, boss.color);
+    playTone(330, 0.3, 'square', 0.07, 660);
+  }
+  // Devuelve true mientras el jefe está ocupado (patrón o cansancio): no persigue ni dispara
+  function updateBossPattern(dt) {
+    if (boss.phase === 1 && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5 && !(boss.patTimer > 0)) {
+      boss.phase = 2; boss.spd *= 1.12; boss.tired = 0; boss.patCd = 1.4;
+      enemyBullets = []; chickens = [];
+      shockwaves.push({ x: boss.x, y: boss.y, maxR: 260, col: '#ff4757', life: 0.5, maxLife: 0.5 });
+      addParticles(boss.x, boss.y, '#ff4757', 26, 220);
+      showBanner('🔥 ¡' + boss.name + ' SE PICÓ!', BOSS_PATTERNS[boss.id].rage, 2.4, '#ff4757');
+      sfxFanfare();
+    }
+    if (boss.patTimer > 0) {
+      boss.patTimer -= dt;
+      if (boss.glide > 0) {
+        boss.glide -= dt;
+        const k = Math.min(1, dt * 7);
+        boss.x += (arena.x - boss.x) * k; boss.y += (arena.y - boss.y) * k;
+      }
+      if (boss.patTimer <= 0) {
+        boss.tired = boss.phase === 2 ? 1.9 : 2.4; boss.patCd = boss.phase === 2 ? 7 : 9;
+        addFloatText(boss.x, boss.y - 60, '😮‍💨 ¡SE CANSÓ! ¡DALE CON TODO!', '#4cd964', 16);
+      }
+      return true;
+    }
+    if (boss.tired > 0) { boss.tired -= dt; return true; }
+    if (boss.chargeWarn > 0 || boss.dashTimer > 0) return false;
+    boss.patCd -= dt;
+    if (boss.patCd <= 0) { startBossPattern(); return true; }
+    return false;
+  }
+  function drawArena() {
+    if (!arena || !boss) return;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(arena.x, arena.y, arena.r, 0, Math.PI * 2); ctx.clip();
+    const cx = arena.x, cy = arena.y, R = arena.r;
+    hazards.forEach(function(h) {
+      if (h.delay > 0) return;
+      const on = h.warn <= 0, p = on ? 1 : 1 - h.warn / h.maxWarn;
+      const red = 'rgba(255, 56, 56, ' + (on ? 0.7 : 0.2 + p * 0.25).toFixed(2) + ')', green = 'rgba(46, 204, 113, 0.42)';
+      if (h.type === 'beam') {
+        ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.ang);
+        if (on) {
+          ctx.fillStyle = 'rgba(255, 56, 56, 0.55)'; ctx.fillRect(0, -h.w / 2 - 4, h.len, h.w + 8);
+          ctx.fillStyle = h.col; ctx.fillRect(0, -h.w / 4, h.len, h.w / 2);
+          ctx.fillStyle = '#fff'; for (let x = (elapsed * 300) % 40; x < h.len; x += 40) ctx.fillRect(x, -3, 14, 6);
+        } else {
+          ctx.fillStyle = red; ctx.fillRect(0, -h.w / 2, h.len, h.w);
+          ctx.fillStyle = '#ffd32a';     // flechas: hacia dónde va a girar
+          const s = h.spin > 0 ? 1 : -1;
+          for (let x = 90; x < h.len; x += 90) { ctx.beginPath(); ctx.moveTo(x - 9, s * (h.w / 2 + 4)); ctx.lineTo(x + 9, s * (h.w / 2 + 4)); ctx.lineTo(x, s * (h.w / 2 + 20)); ctx.fill(); }
+        }
+        ctx.restore();
+      } else if (h.type === 'ring') {
+        const r = on ? h.rad : 46;
+        ctx.lineWidth = on ? 20 : 6; ctx.strokeStyle = on ? 'rgba(255, 56, 56, 0.8)' : 'rgba(255, 56, 56, 0.5)';
+        ctx.beginPath(); ctx.arc(h.x, h.y, r, h.gap + h.gapHalf, h.gap - h.gapHalf + Math.PI * 2); ctx.stroke();
+        if (on) { ctx.lineWidth = 5; ctx.strokeStyle = '#ffd32a'; ctx.stroke(); }
+        ctx.fillStyle = 'rgba(46, 204, 113, ' + (on ? 0.16 : 0.3) + ')';
+        ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.arc(h.x, h.y, on ? Math.min(R, r + 60) : R, h.gap - h.gapHalf, h.gap + h.gapHalf); ctx.fill();
+      } else if (h.type === 'vote') {
+        ctx.fillStyle = red;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, h.safe + h.safeHalf, h.safe - h.safeHalf + Math.PI * 2); ctx.fill();
+        ctx.fillStyle = green;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, h.safe - h.safeHalf, h.safe + h.safeHalf); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px "Pixelify Sans", monospace'; ctx.textAlign = 'center';
+        ctx.fillText('VOTA AQUÍ ✔', cx + Math.cos(h.safe) * 190, cy + Math.sin(h.safe) * 190);
+      } else if (h.type === 'shelter') {
+        ctx.fillStyle = red;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        h.spots.forEach(function(s) { ctx.moveTo(s.x + s.r, s.y); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2, true); });
+        ctx.fill();
+        h.spots.forEach(function(s) {
+          ctx.fillStyle = green; ctx.strokeStyle = '#4cd964'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.drawImage(FX.hat, Math.round(s.x - FX.hat.width / 2), Math.round(s.y - 78 + Math.sin(elapsed * 6) * 3));
+        });
+      } else {
+        ctx.fillStyle = red;
+        for (let i = 40; i < 60; i++) {
+          if (i % 2 !== h.par) continue;
+          const o = i * 84 - 4200;
+          if (h.horiz) ctx.fillRect(cx - R, cy + o, R * 2, 84); else ctx.fillRect(cx + o, cy - R, 84, R * 2);
+        }
+      }
+    });
+    ctx.restore();
+    // Bloqueo de carretera: valla de llantas quemadas
+    const n = 72;
+    for (let i = 0; i < n; i++) {
+      const a = i * Math.PI * 2 / n, x = cx + Math.cos(a) * (R + 14), y = cy + Math.sin(a) * (R + 14);
+      if (Math.abs(x - player.x) > W / 2 + 40 || Math.abs(y - player.y) > H / 2 + 40) continue;
+      ctx.drawImage(PNP_FX.llanta, Math.round(x - 18), Math.round(y - 18));
+      if (i % 2) for (let k = 0; k < 4; k++) {
+        const f = (elapsed * 1.6 + i * 0.37 + k * 0.25) % 1, s = Math.round(5 - f * 4) * 2;
+        ctx.fillStyle = f < 0.35 ? '#ffd32a' : (f < 0.7 ? '#ff7f11' : 'rgba(60, 50, 50, 0.6)');
+        ctx.fillRect(Math.round(x + Math.sin(i + k * 2 + elapsed * 5) * 6 - s / 2), Math.round(y - 6 - f * 34), s, s);
+      }
+    }
+  }
+  function drawBossState() {
+    if (boss.tired > 0) {
+      for (let i = 0; i < 4; i++) {
+        const a = elapsed * 4 + i * Math.PI / 2;
+        ctx.fillStyle = '#ffd32a'; ctx.fillRect(Math.round(boss.x + Math.cos(a) * 34) - 3, Math.round(boss.y - 54 + Math.sin(a) * 9) - 3, 7, 7);
+      }
+    }
+  }
+
+  // ===== CAPI: finta (esquive) y mejoras nuevas =====
+  UPGRADES.push(
+    { id:'finta', ico:'🕺', name:'Huaylarsh en zapatillas', max:3, cls:'card-orange',
+      desc: function(l) { return 'Zapateas con <b>roche cero</b>: tu finta vuelve cada <b>' + fintaCd(l + 1).toFixed(1) + '\u00a0s</b> y pisa por <b>' + (l + 1) * 45 + '</b> a quien cruces.'; } },
+    { id:'cerros', ico:'📻', name:'El vecino y su parlante', max:3, cls:'card-jb',
+      desc: function(l) { return 'Cumbia a todo volumen hasta las 6 a. m.: cada <b>' + (7 - l) + '\u00a0s</b> una onda <b>empuja, daña</b> y borra proyectiles chicos.'; } },
+    { id:'combi', ico:'🚐', name:'Combi asesina', max:3, cls:'card-rare',
+      desc: function(l) { return '«¡Sube, sube, al fondo hay sitio!» Cada <b>' + (10 - l * 1.5) + '\u00a0s</b> tu combi <b>atropella</b> a los enemigos en fila.'; } },
+    { id:'yapeo', ico:'📲', name:'Yapéame, causa', max:3, cls:'card-watermelon',
+      desc: function(l) { return 'Cada <b>S/ 20</b> que recoges te cae un yapeo de <b>+' + (l + 1) * 5 + ' HP</b>. No es captura trucha.'; } },
+    { id:'viveza', ico:'😏', name:'Viveza criolla', max:3, cls:'card-jb',
+      desc: function(l) { return 'Te haces el loco: <b>' + (l + 1) * 8 + '%</b> de probabilidad de que un golpe <b>no te haga nada</b>.'; } }
+  );
+  Object.assign(STAT, { finta:'▲ ESQUIVE', cerros:'◆ ONDA CHICHA', combi:'◆ ATROPELLO', yapeo:'▲ CURACIÓN', viveza:'▲ EVASIÓN' });
+  Object.assign(ICON_DRAW, {
+    finta: function(R) { R(0, 7, 6, 2, '#fff'); R(1, 13, 5, 2, '#fff'); R(9, 5, 7, 9, '#d61f2c'); R(9, 12, 13, 5, '#d61f2c'); R(9, 5, 7, 2, '#ff8b96'); R(8, 17, 15, 3, '#ffffff'); R(11, 9, 5, 1, '#ffd32a'); R(12, 12, 5, 1, '#ffd32a'); R(4, 20, 3, 2, '#d9b27a'); R(18, 21, 4, 2, '#d9b27a'); },
+    cerros: function(R, E) { for (let i = 0; i < 9; i++) { R(8 - i, 13 + i, 2 * i + 1, 1, '#8a5a34'); R(17 - i, 11 + i, Math.min(2 * i + 1, 7 + i), 1, '#b87a43'); } R(3, 18, 3, 3, '#ff4fa3'); R(9, 17, 3, 3, '#2fe0e1'); R(16, 16, 3, 3, '#ffd32a'); R(4, 1, 15, 9, '#2a2a30'); E(8, 5, 3, 3, '#aab4c0'); E(15, 5, 3, 3, '#aab4c0'); R(7, 5, 2, 2, '#ff4757'); R(14, 5, 2, 2, '#ff4757'); },
+    combi: function(R, E) { R(1, 5, 22, 13, '#f5f6fa'); R(1, 11, 22, 3, '#e84118'); R(1, 14, 22, 2, '#fbc531'); R(3, 7, 5, 4, '#48dbfb'); R(10, 7, 5, 4, '#48dbfb'); R(17, 7, 6, 4, '#48dbfb'); E(6, 19, 3, 3, '#17171c'); E(18, 19, 3, 3, '#17171c'); R(21, 13, 2, 2, '#fff36b'); },
+    yapeo: function(R, E) { R(6, 1, 12, 22, '#2a2a30'); R(7, 3, 10, 17, '#7a2a9c'); E(12, 10, 4, 4, '#19d3b0'); R(11, 7, 2, 6, '#fff'); R(10, 8, 4, 1, '#fff'); R(10, 11, 4, 1, '#fff'); R(9, 16, 6, 2, '#4cd964'); R(11, 21, 2, 1, '#aab4c0'); },
+    viveza: function(R, E) { E(12, 12, 10, 10, '#ffd32a'); R(4, 8, 7, 4, '#17171c'); R(13, 8, 7, 4, '#17171c'); R(10, 8, 4, 1, '#17171c'); R(5, 9, 2, 1, '#7ef2f3'); R(14, 9, 2, 1, '#7ef2f3'); R(9, 17, 6, 1, '#7c2f2f'); R(15, 16, 2, 1, '#7c2f2f'); R(16, 15, 1, 1, '#7c2f2f'); }
+  });
+  let capiCombis = [];
+  function fintaCd(l) { return 3.4 - l * 0.6; }
+  function initCapiSkills() {
+    capiCombis = []; hazards = []; gasClouds = []; arena = null;
+    Object.assign(player, { vx: 0, vy: 0, mx: 1, my: 0, dashT: 0, dashCd: 0, dashHit: [], cerrosCd: 2, combiCd: 2, yapeoAcc: 0 });
+  }
+  function doFinta() {
+    if (gameState !== 'playing' || player.dashCd > 0) return;
+    player.dashT = 0.2; player.dashCd = fintaCd(player.upgrades.finta || 0); player.dashHit = [];
+    player.invuln = Math.max(player.invuln, 0.34);
+    playTone(420, 0.12, 'triangle', 0.06, 900);
+    if (Math.random() < 0.3) addFloatText(player.x, player.y - 34, ['¡FUERA, BICHO!', '¡QUÉ TAL FINTA!', '¡OLE!'][Math.floor(Math.random() * 3)], '#7ef2f3', 13);
+  }
+  // Se llama tras mover a Capi: (mx, my) es la dirección que pide el jugador
+  function updateCapiSkills(dt, mx, my, spd) {
+    const l = player.upgrades;
+    if (Math.hypot(mx, my) > 0.1) { const m = Math.hypot(mx, my); player.mx = mx / m; player.my = my / m; }
+    player.vx = mx * spd; player.vy = my * spd;
+    if (player.dashCd > 0) player.dashCd -= dt;
+    if (player.dashT > 0) {
+      player.dashT -= dt;
+      player.x += player.mx * 560 * dt; player.y += player.my * 560 * dt;
+      particles.push({ x: player.x, y: player.y + 6, vx: -player.mx * 60, vy: -player.my * 60, col: '#dff9fb', r: 6, life: 0.25 });
+      if (l.finta > 0) enemies.forEach(function(e) {
+        if (player.dashHit.indexOf(e) < 0 && Math.hypot(e.x - player.x, e.y - player.y) < 42) {
+          player.dashHit.push(e); damageEnemy(e, l.finta * 45, false, player.mx * 30, player.my * 30);
+        }
+      });
+    }
+    if (l.cerros > 0) {
+      player.cerrosCd -= dt;
+      if (player.cerrosCd <= 0) {
+        const R = 130 + l.cerros * 20, dmg = 20 + l.cerros * 20 + player.level * 3;
+        player.cerrosCd = 8 - l.cerros;
+        shockwaves.push({ x: player.x, y: player.y, maxR: R, col: '#ff4fa3', life: 0.4, maxLife: 0.4 }, { x: player.x, y: player.y, maxR: R * 0.7, col: '#2fe0e1', life: 0.4, maxLife: 0.4 });
+        addFloatText(player.x, player.y - 40, '📻 ¡SÚBELE, VECINO!', '#ff9ff3', 14);
+        playTone(196, 0.25, 'square', 0.06, 392);
+        enemies.forEach(function(e) {
+          const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
+          if (d < R) damageEnemy(e, dmg, false, (e.x - player.x) / d * 60, (e.y - player.y) / d * 60);
+        });
+        [boss, miniBoss].forEach(function(b) { if (b && Math.hypot(b.x - player.x, b.y - player.y) < R + b.r) damageEnemy(b, dmg, true); });
+        enemyBullets = enemyBullets.filter(function(b) { return b.r > 12 || Math.hypot(b.x - player.x, b.y - player.y) > R; });
+      }
+    }
+    if (l.combi > 0) {
+      player.combiCd -= dt;
+      const t = boss || miniBoss || enemies.reduce(function(a, e) { return !a || Math.hypot(e.x - player.x, e.y - player.y) < Math.hypot(a.x - player.x, a.y - player.y) ? e : a; }, null);
+      if (player.combiCd <= 0 && t && Math.hypot(t.x - player.x, t.y - player.y) < 420) {
+        const dir = t.x > player.x ? 1 : -1;
+        player.combiCd = 11.5 - l.combi * 1.5;
+        capiCombis.push({ x: player.x - dir * (W / 2 + 60), y: t.y, dir: dir, life: 3, dmg: 40 + l.combi * 45 + player.level * 5, hit: [] });
+        addFloatText(player.x, player.y - 40, '🚐 ¡AL FONDO HAY SITIO!', '#fbc531', 14);
+        playTone(520, 0.12, 'square', 0.05, 520);
+      }
+    }
+    for (let i = capiCombis.length - 1; i >= 0; i--) {
+      const c = capiCombis[i];
+      c.x += c.dir * 620 * dt; c.life -= dt;
+      enemies.concat([boss, miniBoss]).forEach(function(e) {
+        if (!e || c.hit.indexOf(e) >= 0 || Math.abs(e.x - c.x) > 44 + e.r || Math.abs(e.y - c.y) > 22 + e.r) return;
+        c.hit.push(e);
+        const big = e === boss || e === miniBoss;
+        damageEnemy(e, c.dmg * (big ? 1.5 : 1), big, c.dir * 50, 0);
+      });
+      if (c.life <= 0) capiCombis.splice(i, 1);
+    }
+  }
+  function onSolesPicked(val) {
+    if (!(player.upgrades.yapeo > 0)) return;
+    player.yapeoAcc += val;
+    if (player.yapeoAcc >= 20 && player.hp < player.maxHp) {
+      player.yapeoAcc %= 20;
+      const h = player.upgrades.yapeo * 5;
+      healPlayer(h, '📲 ¡YAPEO +' + h + ' HP!');
+    }
+  }
+  function drawCapiCombis() {
+    capiCombis.forEach(function(c) {
+      ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y)); ctx.scale(c.dir, 1);
+      ctx.drawImage(sprCapiCombi, -sprCapiCombi.width / 2, -sprCapiCombi.height / 2);
+      ctx.restore();
+    });
+  }
+  const sprCapiCombi = pixelArt(46, 26, 2, function(R, E) {
+    R(1, 4, 44, 17, '#f5f6fa'); R(1, 4, 44, 2, '#ffffff'); R(1, 12, 44, 5, '#e84118'); R(1, 17, 44, 3, '#fbc531'); R(1, 20, 44, 1, '#8a241b');
+    [4, 13, 22, 31].forEach(function(x) { R(x, 6, 7, 5, '#48dbfb'); R(x, 6, 3, 2, '#dff9fb'); }); R(40, 6, 5, 6, '#48dbfb');
+    R(6, 1, 26, 3, '#c0392b'); R(9, 2, 4, 1, '#ffd32a'); R(15, 2, 6, 1, '#ffd32a'); R(23, 2, 5, 1, '#ffd32a');
+    E(10, 21, 4, 4, '#17171c'); E(10, 21, 1.6, 1.6, '#aab4c0'); E(36, 21, 4, 4, '#17171c'); E(36, 21, 1.6, 1.6, '#aab4c0'); R(43, 14, 2, 3, '#fff36b');
+  });
+  const btnFinta = document.getElementById('btn-finta');
+  btnFinta.addEventListener('pointerdown', function(e) { e.preventDefault(); doFinta(); });
+  window.addEventListener('keydown', function(e) {
+    if (e.code !== 'Space' || gameState !== 'playing') return;
+    e.preventDefault();                 // que la barra no active un botón con foco
+    if (!e.repeat) doFinta();
+  });
+  function updateFintaButton() {
+    const cd = Math.max(0, player.dashCd);
+    btnFinta.textContent = cd > 0 ? cd.toFixed(1) : 'FINTA';
+    btnFinta.style.opacity = cd > 0 ? '0.5' : '1';
   }
 
   // ===== MAIN RAF LOOP =====
