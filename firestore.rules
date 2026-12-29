@@ -1,0 +1,69 @@
+rules_version = '2';
+// Reglas de la base de datos de Capi-Arena. Se pegan en Firebase > Firestore > Reglas.
+// Para bloquear a un tramposo: crea en Firestore un documento en la colección «bloqueados» con su uid como id,
+// y borra su puntaje en tabla/<modo>/puntajes/<uid>.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function mine(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && !exists(/databases/$(db)/documents/bloqueados/$(request.auth.uid));
+    }
+
+    // Apodo de cada cuenta. «apodos» reserva el nombre para que nadie más lo use.
+    match /jugadores/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if mine(uid) && okNick(uid);
+      allow update: if mine(uid) && okNick(uid)
+        && (resource.data.nick.lower() == request.resource.data.nick.lower()
+          || !existsAfter(/databases/$(db)/documents/apodos/$(resource.data.nick.lower())));
+      function okNick(id) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nick']) && d.nick is string && d.nick.matches('^[A-Za-z0-9_]{3,14}$')
+          && getAfter(/databases/$(db)/documents/apodos/$(d.nick.lower())).data.uid == id;
+      }
+    }
+    match /apodos/{key} {
+      allow get: if request.auth != null;
+      allow create: if mine(request.resource.data.uid) && request.resource.data.keys().hasOnly(['uid'])
+        && getAfter(/databases/$(db)/documents/jugadores/$(request.auth.uid)).data.nick.lower() == key;
+      allow delete: if mine(resource.data.uid)
+        && getAfter(/databases/$(db)/documents/jugadores/$(request.auth.uid)).data.nick.lower() != key;
+    }
+
+    // Un solo puesto por cuenta en cada modo. Todos pueden ver la tabla.
+    match /tabla/{mode}/puntajes/{uid} {
+      allow get: if true;
+      allow list: if request.query.limit <= 100;
+      allow create: if mine(uid) && okScore(uid);
+      allow update: if mine(uid) && okScore(uid)
+        && (request.resource.data.score > resource.data.score
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick']));
+      function okScore(id) {
+        let d = request.resource.data;
+        return mode in ['facil', 'normal', 'dificil', 'luis']
+          && d.keys().hasOnly(['nick', 'score', 'bosses', 'time', 'level', 'facet'])
+          && d.nick == getAfter(/databases/$(db)/documents/jugadores/$(id)).data.nick
+          && d.facet in ['mandarina', 'sandia', 'papa']
+          && d.level is int && d.level >= 1 && d.level <= 200
+          && d.bosses is int && d.bosses >= 0 && d.bosses <= 6
+          && d.time is int && d.time >= 0 && d.time <= 14400
+          && d.score is int && d.score > 0 && d.score % 10 == 0
+          // Los jefes salen cada 240 segundos y cada uno da puntos fijos
+          && (d.bosses < 1 || d.time >= 240) && (d.bosses < 3 || d.time >= 480) && (d.bosses < 5 || d.time >= 720)
+          && d.score >= [0, 500, 1000, 2000, 3000, 4500, 6000][d.bosses]
+          // Topes: lo que daría matar a cada enemigo apenas aparece (medido simulando el juego)
+          && d.score <= 100 + 20 * d.time + d.time * d.time * 24 / 100
+          && d.score <= 155 * d.time + 100
+          && d.score <= [28000, 28000, 70000, 70000, 115000, 115000, 115000][d.bosses];
+      }
+    }
+
+    // Partida guardada: solo la ve y la cambia su dueño
+    match /partidas/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if mine(uid) && request.resource.data.keys().hasOnly(['json', 'at'])
+        && request.resource.data.json is string && request.resource.data.json.size() < 200000
+        && request.resource.data.at is int;
+    }
+  }
+}

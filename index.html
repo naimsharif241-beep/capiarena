@@ -341,6 +341,32 @@
     position: absolute; top: -11px; right: -12px; padding: 3px 7px; border-radius: 6px; border: 2px solid #141a12;
     font: 700 12px/1.1 'Pixelify Sans', monospace; color: #111; background: #ffd32a;
   }
+  /* ===== TABLA MUNDIAL ===== */
+  #btn-table { padding: 9px 18px; }
+  #btn-table img { width: 24px; height: 24px; image-rendering: pixelated; }
+  #table-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+  #table-tabs button { cursor: pointer; padding: 9px 2px; background: #161d19; color: #cfdcd3; border: 3px solid #4e6b54; border-radius: 10px; font: 700 15px/1.1 'Pixelify Sans', monospace; }
+  #table-tabs button[aria-pressed="true"] { border-color: #ffd32a; background: #3a3114; color: #fff; }
+  #table-tabs button:focus-visible, .nick-form input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #table-list { min-height: 120px; }
+  #table-list ol { list-style: none; }
+  .table-empty { padding: 44px 10px; font: 600 15px/1.4 'Nunito', system-ui, sans-serif; color: #d5f5e3; }
+  .table-row { display: grid; grid-template-columns: 30px 32px 1fr auto; gap: 8px; align-items: center; padding: 5px 8px; border-top: 2px solid #35473b; text-align: left; font: 700 18px/1.15 'Pixelify Sans', monospace; color: #fff; }
+  .table-row:first-child { border-top: 0; }
+  .table-row.me { background: #3a3114; border-radius: 8px; }
+  .table-pos { text-align: center; color: #a9bdb0; }
+  .top1 .table-pos { color: #ffd32a; } .top2 .table-pos { color: #dfe6ec; } .top3 .table-pos { color: #e59a5b; }
+  .table-pic img { display: block; width: 24px; height: 24px; image-rendering: pixelated; }
+  .table-who { min-width: 0; } .table-who b { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .table-who small { font: 600 13px/1.2 'Nunito', system-ui, sans-serif; color: #a9bdb0; }
+  .table-score { color: #ffe066; }
+  #table-account { margin: 10px 0 4px; padding-top: 10px; border-top: 2px solid #35473b; }
+  #table-account p, #go-cloud p { font: 600 15px/1.4 'Nunito', system-ui, sans-serif; color: #e6f2ea; }
+  #table-account b { color: #ffe066; }
+  #go-cloud { margin-bottom: 10px; }
+  .cloud-btn { padding: 10px 14px; font-size: 11px; }
+  #go-cloud .cloud-warn, #table-account .cloud-warn { color: #ffb08a; }
+  .nick-form input { width: min(100%, 220px); padding: 9px 12px; margin: 6px 4px; border: 3px solid #4e6b54; border-radius: 10px; background: #0d130f; color: #fff; font: 700 18px/1.2 'Pixelify Sans', monospace; text-align: center; user-select: text; -webkit-user-select: text; }
   @media (max-height: 430px) { .title-btn { display: inline-block; vertical-align: middle; } }
   #news-more { font: 700 14px/1.3 'Pixelify Sans', monospace; color: #ffd32a; margin-bottom: 4px; }
   #news-more.end { visibility: hidden; }
@@ -2924,6 +2950,7 @@
         saveWin(modeId);
         clearSave();
         screenGameOver.classList.add('show');
+        runEnded();
       }
     }
   }
@@ -3241,6 +3268,7 @@
           '⏱ Tiempo: <b>' + formatTime(elapsed) + '</b> • ⭐ Nivel: <b>' + player.level + '</b><br>' +
           '💰 Soles: <b>S/ ' + soles + '</b> • 🏅 Puntaje: <b>' + score + '</b>' + deathNote();
         screenGameOver.classList.add('show');
+        runEnded();
       }
     }
   }
@@ -6448,7 +6476,7 @@
       chichaAllies: chichaAllies, polloJb: polloJb, ally: ally, tongo: tongo,
       coins: coins, gems: gems, pickups: pickups                    // el botín del jefe se recoge al llegar
     };
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); saveChanged(); return true; } catch (e) { return false; }
   }
   function readSave() {
     try {
@@ -6459,7 +6487,7 @@
       return ok ? s : null;
     } catch (e) { return null; }
   }
-  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); saveChanged(); } catch (e) {} }
   function saveText(s) { return ['Costa', 'Sierra', 'Selva'][s.region] + ' · Nivel ' + s.player.level + ' · Modo ' + MODES[s.mode].name; }
   function refreshSaveUI() {
     const s = readSave(), box = document.getElementById('mode-save');
@@ -6557,6 +6585,285 @@
   });
   document.getElementById('btn-news-back').addEventListener('click', closeNews);
   window.addEventListener('keydown', function(e) { if (e.code === 'Escape' && screenNews.classList.contains('show')) closeNews(); });
+
+  // ===== CUENTAS Y TABLA MUNDIAL (Firebase) =====
+  // FB_CONFIG no es secreto: lo que protege los datos son las reglas de firestore.rules, que se pegan en la consola de Firebase.
+  // Con null, el juego funciona igual que siempre, sin tabla ni cuentas.
+  const FB_CONFIG = null;
+  const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+  ICON_DRAW.copa = function(R) {
+    R(3, 4, 18, 2, '#c98a1b'); R(2, 5, 2, 6, '#c98a1b'); R(20, 5, 2, 6, '#c98a1b'); R(4, 10, 3, 2, '#c98a1b'); R(17, 10, 3, 2, '#c98a1b');
+    R(6, 2, 12, 9, '#ffd32a'); R(7, 11, 10, 2, '#ffd32a'); R(9, 13, 6, 2, '#ffd32a'); R(11, 15, 2, 4, '#c98a1b'); R(7, 19, 10, 3, '#8a4b23'); R(8, 3, 2, 7, '#fff0a8'); R(6, 2, 12, 1, '#fff0a8');
+  };
+  let fb = null, fbLoad = null, user = null, nick = null, nickKnown = false;
+  let pend = {}, lastRun = null, runMsg = null, tableMode = 'normal', tableBack = screenTitle;
+  const tableCache = {};
+  try { pend = JSON.parse(localStorage.getItem('capi_pendiente')) || {}; } catch (e) {}
+  const screenTable = document.createElement('div');
+  screenTable.className = 'overlay'; screenTable.id = 'screen-table';
+  screenTable.setAttribute('role', 'dialog'); screenTable.setAttribute('aria-labelledby', 'table-title');
+  screenTable.innerHTML = '<div class="panel"><div class="news-head">' + icon('copa') + '<div class="title-arcade" id="table-title">TABLA MUNDIAL</div></div>'
+    + '<div id="table-tabs" role="group" aria-label="Modo"></div><div id="table-list" aria-live="polite"></div><div id="table-account"></div>'
+    + '<button class="btn-arcade" id="btn-table-back">VOLVER</button></div>';
+  screenFacet.parentNode.appendChild(screenTable);
+  const goCloud = document.createElement('div');
+  goCloud.id = 'go-cloud'; goCloud.setAttribute('aria-live', 'polite');
+  goStats.after(goCloud);
+
+  function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function cloudBtn(text, cls, fn) { const b = el('button', 'btn-arcade cloud-btn ' + cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  function points(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ' '); }
+
+  function loadCloud() {
+    if (!FB_CONFIG) return Promise.reject(new Error('sin configurar'));
+    if (!fbLoad) fbLoad = Promise.all(['app', 'auth', 'firestore-lite'].map(function(m) { return import(FB_SDK + m + '.js'); })).then(function(m) {
+      const app = m[0].initializeApp(FB_CONFIG);
+      fb = Object.assign({ auth: m[1].getAuth(app), db: m[2].getFirestore(app) }, { A: m[1], F: m[2] });
+      return new Promise(function(done) {
+        fb.A.onAuthStateChanged(fb.auth, function(u) { user = u; nick = null; nickKnown = false; runMsg = null; onAccount().then(done, done); });
+      });
+    }).catch(function(e) { fbLoad = null; renderCloud(); throw e; });
+    return fbLoad;
+  }
+  function ref() { return fb.F.doc.apply(null, [fb.db].concat(Array.from(arguments))); }
+  function scoreRef(mode) { return ref('tabla', mode, 'puntajes', user.uid); }
+  async function onAccount() {
+    renderCloud();
+    if (!user) return;
+    const u = user;
+    try {
+      const d = await fb.F.getDoc(ref('jugadores', u.uid));
+      if (user !== u) return;
+      nick = d.exists() ? d.data().nick : null; nickKnown = true;
+    } catch (e) { if (user === u) renderCloud(); return; }
+    renderCloud();
+    syncSave();
+    await flushRuns();
+  }
+
+  // ----- Entrar y apodo -----
+  let signMsg = '';
+  function signIn() {
+    if (!fb) { signMsg = 'Todavía estoy conectando. Prueba otra vez en unos segundos.'; loadCloud().catch(function() {}); renderCloud(); return; }
+    signMsg = '';
+    const p = new fb.A.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    fb.A.signInWithPopup(fb.auth, p).catch(function(e) {      // directo en el clic: si se espera algo antes, el navegador bloquea la ventana
+      const c = e && e.code;
+      signMsg = c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? ''
+        : c === 'auth/popup-blocked' ? 'Tu navegador bloqueó la ventana de Google. Permite las ventanas emergentes y prueba otra vez.'
+        : 'No se pudo entrar. Si abriste el juego desde otra app, ábrelo en Chrome o Safari.';
+      renderCloud();
+    });
+  }
+  let editing = false, nickMsg = '', nickBusy = false;
+  async function saveNick(v) {
+    if (nickBusy) return;
+    if (!/^[A-Za-z0-9_]{3,14}$/.test(v)) { nickMsg = 'Usa de 3 a 14 letras sin tilde ni ñ, números o _'; renderCloud(); return; }
+    if (v === nick) { editing = false; renderCloud(); return; }
+    const u = user, key = v.toLowerCase(), old = nick;
+    nickBusy = true; nickMsg = 'Guardando…'; renderCloud();
+    try {
+      const taken = await fb.F.getDoc(ref('apodos', key));
+      if (taken.exists() && taken.data().uid !== u.uid) nickMsg = 'Ese apodo ya tiene dueño. Prueba otro.';
+      else {
+        const b = fb.F.writeBatch(fb.db);
+        if (!taken.exists()) b.set(ref('apodos', key), { uid: u.uid });
+        if (old && old.toLowerCase() !== key) b.delete(ref('apodos', old.toLowerCase()));
+        b.set(ref('jugadores', u.uid), { nick: v });
+        if (old) {                                             // que la tabla muestre el apodo nuevo
+          const mine = await Promise.all(Object.keys(MODES).map(function(m) { return fb.F.getDoc(scoreRef(m)); }));
+          mine.forEach(function(d) { if (d.exists()) b.update(d.ref, { nick: v }); });
+        }
+        await b.commit();
+        if (user === u) { nick = v; nickKnown = true; editing = false; nickMsg = ''; clearTables(); }
+      }
+    } catch (e) { nickMsg = 'No se pudo guardar. Revisa tu internet y prueba otra vez.'; }
+    nickBusy = false;
+    renderCloud();
+    flushRuns();
+    if (screenTable.classList.contains('show')) showTable(tableMode);
+  }
+  function nickForm() {
+    const f = el('form', 'nick-form'), i = el('input');
+    i.type = 'text'; i.maxLength = 14; i.placeholder = 'Tu apodo'; i.autocomplete = 'off'; i.spellcheck = false; i.value = nick || '';
+    i.setAttribute('aria-label', 'Tu apodo'); i.disabled = nickBusy;
+    const ok = el('button', 'btn-arcade cloud-btn', 'GUARDAR'); ok.disabled = nickBusy;
+    f.append(el('p', '', nick ? 'Tu apodo nuevo:' : 'Elige el apodo que verán todos. Tu correo y tu nombre no se muestran.'), i, ok);
+    if (nickMsg) f.append(el('p', 'cloud-warn', nickMsg));
+    f.addEventListener('submit', function(e) { e.preventDefault(); saveNick(i.value.trim()); });
+    return f;
+  }
+
+  // ----- Puntajes -----
+  function savePend() {
+    const keep = {};
+    Object.keys(pend).forEach(function(m) { if (pend[m].uid) keep[m] = pend[m]; });   // sin cuenta solo vive en esta visita
+    try { localStorage.setItem('capi_pendiente', JSON.stringify(keep)); } catch (e) {}
+  }
+  function runEnded() {
+    if (!FB_CONFIG) return;
+    lastRun = { mode: modeId, uid: user ? user.uid : null, score: score, bosses: bossDuoIdx * 2 + bossSubStep, time: Math.floor(elapsed), level: player.level, facet: player.facet };
+    runMsg = null;
+    const p = pend[modeId];
+    if (score > 0 && (!p || p.uid !== lastRun.uid || score > p.score)) { pend[modeId] = lastRun; savePend(); }
+    renderCloud();
+    if (fb) flushRuns(); else loadCloud().catch(function() {});
+  }
+  async function myPlace(mode, best) {
+    const F = fb.F, q = F.query(F.collection(fb.db, 'tabla', mode, 'puntajes'), F.where('score', '>', best), F.limit(100));
+    const n = (await F.getCount(q)).data().count;
+    return n >= 100 ? 'puesto 100+' : 'puesto ' + (n + 1);
+  }
+  let flushing = null;
+  function flushRuns() {
+    flushing = (flushing || Promise.resolve()).then(doFlush);
+    return flushing;
+  }
+  async function doFlush() {
+    if (!fb || !user || !nick) return;
+    const u = user;
+    for (const mode of Object.keys(pend)) {
+      const r = pend[mode], isLast = r === lastRun;
+      if (r.uid && r.uid !== u.uid) continue;
+      try {
+        const d = await fb.F.getDoc(scoreRef(mode)), old = d.exists() ? d.data().score : 0, better = r.score > old;
+        if (user !== u) return;
+        if (better) await fb.F.setDoc(scoreRef(mode), { nick: nick, score: r.score, bosses: r.bosses, time: r.time, level: r.level, facet: r.facet });
+        if (pend[mode] === r) { delete pend[mode]; savePend(); }
+        if (better) delete tableCache[mode];
+        if (isLast) {
+          const place = await myPlace(mode, Math.max(old, r.score)).catch(function() { return ''; });
+          if (r === lastRun) runMsg = (better ? '¡Tu mejor puntaje en ' + MODES[mode].name + '! ' : 'Tu mejor en ' + MODES[mode].name + ' sigue siendo ' + points(old) + '. ') + (place ? 'Vas en el ' + place + ' del mundo.' : '');
+        }
+      } catch (e) {
+        if (e && e.code === 'permission-denied') {
+          if (pend[mode] === r) { delete pend[mode]; savePend(); }
+          if (isLast) runMsg = 'La tabla no aceptó este puntaje.';
+        } else {
+          if (!r.uid) { r.uid = u.uid; savePend(); }
+          if (isLast) runMsg = 'No hay conexión. Tu puntaje se enviará cuando vuelvas a abrir el juego.';
+        }
+      }
+    }
+    if (user && lastRun && !runMsg && !pend[lastRun.mode]) {      // no superó a otro que ya estaba en cola
+      runMsg = lastRun.score > 0 ? 'Esta vez no superaste tu mejor puntaje.' : 'Con cero puntos no se entra ni a la cola del banco.';
+    }
+    renderCloud();
+  }
+
+  // ----- Pantallas -----
+  function clearTables() { Object.keys(tableCache).forEach(function(k) { delete tableCache[k]; }); }
+  function accountBox(box) {
+    box.textContent = '';
+    if (!fb) { box.append(el('p', '', fbLoad ? 'Conectando…' : 'No hay conexión con la tabla.')); if (!fbLoad) box.append(cloudBtn('REINTENTAR', 'btn-blue', retryCloud)); return; }
+    if (!user) {
+      box.append(el('p', '', 'Entra con tu cuenta de Google para guardar tu puntaje y seguir tu partida en otro dispositivo.'), cloudBtn('ENTRAR CON GOOGLE', 'btn-blue', signIn));
+      if (signMsg) box.append(el('p', 'cloud-warn', signMsg));
+    } else if (!nickKnown) { box.append(el('p', '', 'Buscando tu apodo…'), cloudBtn('REINTENTAR', 'btn-blue', onAccount)); }
+    else if (!nick || editing) box.append(nickForm());
+    else {
+      const p = el('p', '', 'Juegas como '); p.append(el('b', '', nick));
+      box.append(p, cloudBtn('CAMBIAR APODO', 'btn-blue', function() { editing = true; nickMsg = ''; renderCloud(); }), cloudBtn('SALIR DE LA CUENTA', 'btn-orange', function() { fb.A.signOut(fb.auth); }));
+    }
+  }
+  function renderCloud() {
+    accountBox(document.getElementById('table-account'));
+    goCloud.textContent = '';
+    if (!FB_CONFIG || !lastRun) return;
+    if (user && nick) goCloud.append(el('p', '', runMsg || 'Guardando tu puntaje…'));
+    else if (user && nickKnown) goCloud.append(nickForm());
+    else if (user) goCloud.append(el('p', '', 'Buscando tu apodo…'));
+    else if (fb && lastRun.score > 0) {
+      goCloud.append(el('p', '', 'Entra con Google para guardar este puntaje en la tabla mundial.'), cloudBtn('ENTRAR CON GOOGLE', 'btn-blue', signIn));
+      if (signMsg) goCloud.append(el('p', 'cloud-warn', signMsg));
+    }
+    goCloud.append(cloudBtn('VER TABLA', 'btn-orange', function() { openTable(lastRun.mode, screenGameOver); }));
+  }
+  function retryCloud() { loadCloud().then(function() { showTable(tableMode); }, function() {}); renderCloud(); }
+  function openTable(mode, back) {
+    tableBack = back;
+    hideAllScreens();
+    screenTable.classList.add('show');
+    showTable(mode);
+    document.getElementById('btn-table-back').focus();
+  }
+  async function showTable(mode) {
+    tableMode = mode;
+    const list = document.getElementById('table-list');
+    document.querySelectorAll('#table-tabs button').forEach(function(b) { b.setAttribute('aria-pressed', b.dataset.mode === mode); });
+    renderCloud();
+    const say = function(t) { list.textContent = ''; list.append(el('p', 'table-empty', t)); };
+    let c = tableCache[mode];
+    if (!c || Date.now() - c.at > 60000) {
+      say('Cargando…');
+      try {
+        await loadCloud();
+        const F = fb.F, s = await F.getDocs(F.query(F.collection(fb.db, 'tabla', mode, 'puntajes'), F.orderBy('score', 'desc'), F.limit(10)));
+        c = tableCache[mode] = { at: Date.now(), rows: s.docs.map(function(d) { return Object.assign({ uid: d.id }, d.data()); }) };
+      } catch (e) { if (tableMode === mode) say('No se pudo cargar la tabla. Revisa tu internet.'); return; }
+    }
+    if (tableMode !== mode) return;
+    if (!c.rows.length) { say('Nadie ha entrado todavía. El primer puesto está botado.'); return; }
+    list.textContent = '';
+    const ol = el('ol');
+    c.rows.forEach(function(r, i) {
+      const li = el('li', 'table-row' + (i < 3 ? ' top' + (i + 1) : '') + (user && user.uid === r.uid ? ' me' : ''));
+      const pic = el('span', 'table-pic'); pic.innerHTML = icon(r.bosses === 6 ? 'copa' : r.facet === 'sandia' ? 'melon' : r.facet === 'papa' ? 'papa' : 'mandarina');
+      const who = el('span', 'table-who'); who.append(el('b', '', r.nick), el('small', '', (r.bosses === 6 ? 'Campeón del Perú' : r.bosses + (r.bosses === 1 ? ' jefe' : ' jefes')) + ' · ' + formatTime(r.time)));
+      li.append(el('span', 'table-pos', i + 1), pic, who, el('span', 'table-score', points(r.score)));
+      ol.append(li);
+    });
+    list.append(ol);
+  }
+  function closeTable() { editing = false; hideAllScreens(); tableBack.classList.add('show'); }
+  Object.keys(MODES).forEach(function(id) {
+    const b = el('button', '', MODES[id].name); b.dataset.mode = id;
+    b.addEventListener('click', function() { showTable(id); });
+    document.getElementById('table-tabs').append(b);
+  });
+  document.getElementById('btn-table-back').addEventListener('click', closeTable);
+  window.addEventListener('keydown', function(e) { if (e.code === 'Escape' && screenTable.classList.contains('show')) closeTable(); });
+
+  // ----- Partida guardada en la cuenta -----
+  // capi_partida_sync recuerda el último cambio hecho con cuenta (también si fue borrarla): gana el cambio más reciente.
+  function readSync() { try { return JSON.parse(localStorage.getItem('capi_partida_sync')) || {}; } catch (e) { return {}; } }
+  function writeSync(uid, at) { try { localStorage.setItem('capi_partida_sync', JSON.stringify({ uid: uid, at: at })); } catch (e) {} }
+  function saveChanged() {
+    const s = readSync(), uid = user ? user.uid : s.uid;      // aún sin conectar: el cambio es de la última cuenta que entró
+    if (!FB_CONFIG || !uid) return;
+    writeSync(uid, Date.now());
+    if (user) pushSave().catch(function() {});
+  }
+  function pushSave() {
+    return fb.F.setDoc(ref('partidas', user.uid), { json: localStorage.getItem(SAVE_KEY) || '', at: readSync().at });
+  }
+  async function syncSave() {
+    if (!fb || !user) return;
+    const u = user;
+    try {
+      const d = await fb.F.getDoc(ref('partidas', u.uid));
+      if (user !== u || gameState !== 'title') return;        // nunca en plena partida
+      const far = d.exists() ? d.data() : { json: '', at: 0 }, near = readSync(), save = readSave();
+      // Una partida jugada sin cuenta se suma a la cuenta; una de otra cuenta, no
+      const nearAt = near.uid === u.uid ? near.at : (near.uid || !save ? 0 : save.at);
+      if (nearAt > far.at) { writeSync(u.uid, nearAt); await pushSave(); }
+      else {
+        if (far.json) localStorage.setItem(SAVE_KEY, far.json); else if (far.at || near.uid) localStorage.removeItem(SAVE_KEY);
+        writeSync(u.uid, far.at);
+        refreshSaveUI();
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) syncSave(); });
+
+  if (FB_CONFIG) {
+    const box = el('div', 'title-btn'), b = el('button', 'btn-arcade btn-blue', 'TABLA MUNDIAL');
+    b.id = 'btn-table'; b.insertAdjacentHTML('afterbegin', icon('copa'));
+    b.addEventListener('click', function() { openTable(modeId, screenTitle); });
+    box.append(b); btnNews.parentNode.before(box);
+    loadCloud().catch(function() {});
+  }
 
   // ===== PARRY: la finta justo cuando llega el golpe =====
   let hitStop = 0;
