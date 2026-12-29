@@ -254,6 +254,19 @@
   .card-orange { --c: #ff9f43; }
   .card-watermelon { --c: #ff6b81; }
   .card-rare { --c: #2fe0e1; }
+  .card-papa { --c: #d9a860; }
+  .skin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .skin-btn {
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px;
+    background: #161d19; color: #cfdcd3; border: 3px solid #4e6b54; border-radius: 12px; box-shadow: 0 4px 0 #0a100c;
+    font-family: 'Pixelify Sans', monospace; font-size: 16px; line-height: 1.15;
+  }
+  .skin-btn small { font: 600 12px/1.3 'Nunito', system-ui, sans-serif; color: #a9bdb0; }
+  .skin-btn.on { border-color: #ffd32a; background: #3a3114; color: #fff; }
+  .skin-btn.on small { color: #ffe9a0; }
+  .skin-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .skin-pic { height: 60px; display: flex; align-items: flex-end; }
+  .skin-pic canvas { image-rendering: pixelated; }
   .card-jb { --c: #ffd32a; }
   .card-xp { --c: #82adff; }
   .card-shop { --c: #ff9ff3; }
@@ -389,7 +402,11 @@
 <div class="overlay" id="screen-facet">
   <div class="panel">
     <div class="title-arcade" style="font-size:16px;">🎯 ELIGE TU FACETA INICIAL</div>
-    <div class="sub-arcade">¿Con qué fruta va a pelear Capi?</div>
+    <div class="sub-arcade">¿Con qué va a pelear Capi?</div>
+    <div class="skin-row" role="group" aria-label="Aspecto de Capi">
+      <button class="skin-btn" id="skin-normal"><span class="skin-pic"></span><b>Capi</b><small>El de siempre</small></button>
+      <button class="skin-btn" id="skin-rey"><span class="skin-pic"></span><b>King of Capivaras</b><small>Solo cambia el look</small></button>
+    </div>
     <div class="grid-2 stack">
       <div class="card card-orange" id="btn-facet-mandarina">
         <div class="card-ico">🍊</div>
@@ -403,6 +420,13 @@
         <div class="card-body">
           <div class="card-head"><div class="card-title">Sandías</div><span class="card-tag">PESADO</span></div>
           <div class="card-desc">Lanzas <b>pocas pero enormes</b>: mucho daño, empujan y <b>salpican</b> a los enemigos cercanos.</div>
+        </div>
+      </div>
+      <div class="card card-papa" id="btn-facet-papa">
+        <div class="card-ico">🥔</div>
+        <div class="card-body">
+          <div class="card-head"><div class="card-title">Papas</div><span class="card-tag">ATRAVIESA</span></div>
+          <div class="card-desc">No es fruta, pero aquí la papa va con todo. <b>Atraviesa hasta 3 enemigos</b> en fila y pierde un poco de fuerza con cada uno.</div>
         </div>
       </div>
     </div>
@@ -634,14 +658,26 @@
   const goStats = document.getElementById('go-stats');
 
   // ===== CAPI: vista de lado, cabeza recta horizontal, escala entera 2 y 4 cuadros =====
-  function paintCapi(facet, f) {
-    const GW = 24, GH = 25, S = 2;
-    const g = [];
-    for (let y = 0; y < GH; y++) g.push(new Array(GW).fill(null));
-
+  // skin 'rey' (King of Capivaras): mismo Capi con capa roja y corona; el lienzo crece para que quepan
+  function paintCapi(facet, f, skin, S) {
+    const king = skin === 'rey', OX = king ? 2 : 0, OY = king ? 5 : 0;
+    const GW = 24 + OX * 2, GH = 25 + OY;
+    S = S || 2;
+    const layers = [];
+    let g = null;
+    function layer(draw) {          // cada capa lleva su propio contorno negro
+      g = [];
+      for (let y = 0; y < GH; y++) g.push(new Array(GW).fill(null));
+      draw();
+      const snap = g.map(function(row) { return row.slice(); });
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+        if (!snap[y][x] && ((y > 0 && snap[y - 1][x]) || (y < GH - 1 && snap[y + 1][x]) || (x > 0 && snap[y][x - 1]) || (x < GW - 1 && snap[y][x + 1]))) g[y][x] = ink;
+      }
+      layers.push(g);
+    }
     function R(x, y, w, h, c) {
-      for (let j = Math.floor(y); j < Math.floor(y + h); j++) {
-        for (let i = Math.floor(x); i < Math.floor(x + w); i++) {
+      for (let j = y + OY; j < y + OY + h; j++) {
+        for (let i = x + OX; i < x + OX + w; i++) {
           if (i >= 0 && j >= 0 && i < GW && j < GH) g[j][i] = c;
         }
       }
@@ -664,133 +700,114 @@
 
     const y0 = 7 + bob;
 
-    // Cabeza completamente recta y horizontal mirando a la derecha
-    R(9, y0 + 1, 11, 2, fur);     // coronilla plana horizontal
-    R(8, y0 + 3, 14, 4, fur);     // frente y hocico recto horizontal
-    R(10, y0 + 7, 11, 2, fur);    // mandíbula inferior nivelada
+    layer(function() {
+      // Cabeza completamente recta y horizontal mirando a la derecha
+      R(9, y0 + 1, 11, 2, fur);     // coronilla plana horizontal
+      R(8, y0 + 3, 14, 4, fur);     // frente y hocico recto horizontal
+      R(10, y0 + 7, 11, 2, fur);    // mandíbula inferior nivelada
 
-    // Cuerpo rechoncho de perfil conectado suavemente al cuello
-    R(4, y0 + 6, 15, 3, fur);
-    R(3, y0 + 8, 17, 4, fur);
-    R(4, y0 + 12, 15, 2, fur);
+      // Cuerpo rechoncho de perfil conectado suavemente al cuello
+      R(4, y0 + 6, 15, 3, fur);
+      R(3, y0 + 8, 17, 4, fur);
+      R(4, y0 + 12, 15, 2, fur);
 
-    // Orejas sobre la coronilla recta
-    R(8, y0 - 1, 3, 4, dark);
-    R(9, y0, 1, 2, spot);
-    R(12, y0 - 1, 2, 2, dark);
+      // Orejas sobre la coronilla recta
+      R(8, y0 - 1, 3, 4, dark);
+      R(9, y0, 1, 2, spot);
+      R(12, y0 - 1, 2, 2, dark);
 
-    // Ojo y hocico recto en el extremo derecho
-    R(15, y0 + 3, 2, 2, ink);
-    R(21, y0 + 4, 1, 2, dark);
-    R(17, y0 + 7, 4, 1, spot);
+      // Ojo y hocico recto en el extremo derecho
+      R(15, y0 + 3, 2, 2, ink);
+      R(21, y0 + 4, 1, 2, dark);
+      R(17, y0 + 7, 4, 1, spot);
 
-    // Tres pecas en la mejilla niveladas
-    R(15, y0 + 6, 1, 1, spot);
-    R(17, y0 + 6, 1, 1, spot);
-    R(19, y0 + 5, 1, 1, spot);
+      // Tres pecas en la mejilla niveladas
+      R(15, y0 + 6, 1, 1, spot);
+      R(17, y0 + 6, 1, 1, spot);
+      R(19, y0 + 5, 1, 1, spot);
 
-    // Pañuelo peruano rojo y blanco en el cuello
-    R(10, y0 + 9, 8, 2, '#d92d35');
-    R(13, y0 + 9, 2, 2, '#ffffff');
-    R(12, y0 + 11, 4, 1, '#d92d35');
+      // Pañuelo peruano rojo y blanco en el cuello
+      R(10, y0 + 9, 8, 2, '#d92d35');
+      R(13, y0 + 9, 2, 2, '#ffffff');
+      R(12, y0 + 11, 4, 1, '#d92d35');
 
-    // Pecas en el lomo/anca
-    R(5, y0 + 7, 1, 1, spot);
-    R(7, y0 + 9, 1, 1, spot);
-    R(10, y0 + 11, 1, 1, spot);
+      // Pecas en el lomo/anca
+      R(5, y0 + 7, 1, 1, spot);
+      R(7, y0 + 9, 1, 1, spot);
+      R(10, y0 + 11, 1, 1, spot);
 
-    // Línea de la pata trasera
-    R(6, y0 + 8, 4, 1, ink);
-    R(7, y0 + 11, 2, 1, spot);
-    R(8, y0 + 12, 2, 2, spot);
+      // Línea de la pata trasera
+      R(6, y0 + 8, 4, 1, ink);
+      R(7, y0 + 11, 2, 1, spot);
+      R(8, y0 + 12, 2, 2, spot);
 
-    // 3 patitas cortas animadas en la parte inferior
-    for (let i = 0; i < footStates.length; i++) {
-      const ft = footStates[i];
-      R(ft.x, ft.y + bob, ft.w, 2, dark);
-    }
-
-    // Contorno negro pixelado limpio alrededor del cuerpo
-    const bodySnap = [];
-    for (let y = 0; y < GH; y++) bodySnap.push(g[y].slice());
-    for (let y = 0; y < GH; y++) {
-      for (let x = 0; x < GW; x++) {
-        if (!bodySnap[y][x]) {
-          const hasNeighbor =
-            (y > 0 && bodySnap[y - 1][x]) ||
-            (y < GH - 1 && bodySnap[y + 1][x]) ||
-            (x > 0 && bodySnap[y][x - 1]) ||
-            (x < GW - 1 && bodySnap[y][x + 1]);
-          if (hasNeighbor) g[y][x] = ink;
-        }
+      // 3 patitas cortas animadas en la parte inferior
+      for (let i = 0; i < footStates.length; i++) {
+        const ft = footStates[i];
+        R(ft.x, ft.y + bob, ft.w, 2, dark);
       }
-    }
 
-    // Fruta sobre la cabeza recta según la faceta (con su contorno negro independiente)
-    const fg = [];
-    for (let y = 0; y < GH; y++) fg.push(new Array(GW).fill(null));
-    function FR(x, y, w, h, c) {
-      for (let j = Math.floor(y); j < Math.floor(y + h); j++) {
-        for (let i = Math.floor(x); i < Math.floor(x + w); i++) {
-          if (i >= 0 && j >= 0 && i < GW && j < GH) fg[j][i] = c;
-        }
+    });
+
+    if (king) layer(function() {     // capa roja con borde de armiño, que flamea al caminar
+      const w = [0, 1, 0, -1][f], red = '#d61f2c', deep = '#8f1622';
+      R(8, y0 + 5, 4, 2, red); R(3, y0 + 6, 8, 3, red); R(1, y0 + 8, 9, 4, red);
+      R(0 - w, y0 + 10, 3, 3, red); R(1, y0 + 11, 8, 1, deep);
+      R(5, y0 + 7, 1, 4, deep); R(3, y0 + 6, 5, 1, '#ff6b5e');
+      R(0, y0 + 12, 9, 2, '#ffffff'); R(-1 - w, y0 + 12, 3, 2, '#ffffff');
+      R(1, y0 + 13, 1, 1, ink); R(4, y0 + 12, 1, 1, ink); R(7, y0 + 13, 1, 1, ink);
+      R(11, y0 + 7, 2, 2, '#ffd32a');
+    });
+
+    // Fruta sobre la cabeza recta según la faceta (el rey la lleva encima de la corona)
+    const fy = y0 + fruitBob - (king ? 3 : 0);
+    layer(function() {
+      if (facet === 'sandia') {
+        R(13, fy - 4, 6, 4, '#27ae60');
+        R(12, fy - 3, 8, 2, '#27ae60');
+        R(14, fy - 4, 1, 4, '#145a32');
+        R(17, fy - 4, 1, 4, '#145a32');
+        R(13, fy - 3, 2, 1, '#7bed9f');
+        R(15, fy - 5, 2, 1, '#145a32');
+      } else if (facet === 'papa') {
+        R(13, fy - 4, 5, 4, '#c08a45'); R(12, fy - 3, 7, 2, '#c08a45');
+        R(13, fy - 4, 3, 1, '#e3b56c'); R(13, fy - 3, 1, 1, '#e3b56c');
+        R(14, fy - 1, 4, 1, '#8f5f2a'); R(16, fy - 3, 1, 1, '#6b431c'); R(14, fy - 2, 1, 1, '#6b431c');
+      } else {
+        R(14, fy - 4, 4, 4, '#ff7300');
+        R(13, fy - 3, 6, 2, '#ff7300');
+        R(14, fy - 3, 1, 1, '#ffc966');
+        R(14, fy - 2, 1, 1, '#ff9f43');
+        R(14, fy - 5, 1, 1, '#166d3b');
+        R(17, fy - 5, 1, 1, '#166d3b');
       }
-    }
+    });
 
-    const fy = y0 + fruitBob;
-    if (facet === 'sandia') {
-      FR(13, fy - 4, 6, 4, '#27ae60');
-      FR(12, fy - 3, 8, 2, '#27ae60');
-      FR(14, fy - 4, 1, 4, '#145a32');
-      FR(17, fy - 4, 1, 4, '#145a32');
-      FR(13, fy - 3, 2, 1, '#7bed9f');
-      FR(15, fy - 5, 2, 1, '#145a32');
-    } else {
-      FR(14, fy - 4, 4, 4, '#ff7300');
-      FR(13, fy - 3, 6, 2, '#ff7300');
-      FR(14, fy - 3, 1, 1, '#ffc966');
-      FR(14, fy - 2, 1, 1, '#ff9f43');
-      FR(14, fy - 5, 1, 1, '#166d3b');
-      FR(17, fy - 5, 1, 1, '#166d3b');
-    }
-
-    const fruitSnap = [];
-    for (let y = 0; y < GH; y++) fruitSnap.push(fg[y].slice());
-    for (let y = 0; y < GH; y++) {
-      for (let x = 0; x < GW; x++) {
-        if (!fruitSnap[y][x]) {
-          const hasNeighbor =
-            (y > 0 && fruitSnap[y - 1][x]) ||
-            (y < GH - 1 && fruitSnap[y + 1][x]) ||
-            (x > 0 && fruitSnap[y][x - 1]) ||
-            (x < GW - 1 && fruitSnap[y][x + 1]);
-          if (hasNeighbor) fg[y][x] = ink;
-        }
-      }
-    }
+    if (king) layer(function() {
+      const G = '#ffd32a', cy = y0;
+      R(12, cy - 1, 8, 2, G); R(12, cy - 3, 2, 2, G); R(15, cy - 3, 2, 2, G); R(18, cy - 3, 2, 2, G);
+      R(12, cy - 1, 8, 1, '#fff0a8'); R(12, cy, 8, 1, '#e1a800');
+      R(13, cy, 1, 1, '#d61f2c'); R(16, cy, 1, 1, '#2fb8ff'); R(18, cy, 1, 1, '#d61f2c');
+    });
 
     const c = document.createElement('canvas');
-    c.width = Math.ceil(GW * S);
-    c.height = Math.ceil(GH * S);
+    c.width = GW * S;
+    c.height = GH * S;
     const x2 = c.getContext('2d');
-    x2.imageSmoothingEnabled = false;
-
-    for (let y = 0; y < GH; y++) {
-      for (let x = 0; x < GW; x++) {
-        if (g[y][x]) {
-          x2.fillStyle = g[y][x];
-          x2.fillRect(Math.floor(x * S), Math.floor(y * S), Math.ceil(S), Math.ceil(S));
-        }
-        if (fg[y][x]) {
-          x2.fillStyle = fg[y][x];
-          x2.fillRect(Math.floor(x * S), Math.floor(y * S), Math.ceil(S), Math.ceil(S));
-        }
+    layers.forEach(function(l) {
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+        if (l[y][x]) { x2.fillStyle = l[y][x]; x2.fillRect(x * S, y * S, S, S); }
       }
-    }
+    });
     return c;
   }
-  const sprCapiT = [0, 1, 2, 3].map(function(f) { return paintCapi('mandarina', f); });
-  const sprCapiW = [0, 1, 2, 3].map(function(f) { return paintCapi('sandia', f); });
+  const sprCapi = {};
+  ['normal', 'rey'].forEach(function(skin) {
+    sprCapi[skin] = {};
+    ['mandarina', 'sandia', 'papa'].forEach(function(fruit) {
+      sprCapi[skin][fruit] = [0, 1, 2, 3].map(function(f) { return paintCapi(fruit, f, skin); });
+    });
+  });
 
   (function() {
     const cv = document.getElementById('title-capi');
@@ -798,7 +815,7 @@
     const tc = cv.getContext('2d');
     tc.imageSmoothingEnabled = false;
     tc.clearRect(0, 0, 84, 84);
-    tc.drawImage(sprCapiT[0], 6, 3, 72, 75);   // x1.5: cada píxel del sprite mide 3
+    tc.drawImage(sprCapi.normal.mandarina[0], 6, 3, 72, 75);   // x1.5: cada píxel del sprite mide 3
   })();
 
   // ===== JEFES: pixel art 44x50 con sombreado, contorno y 2 cuadros de caminata =====
@@ -1261,6 +1278,33 @@
   }
   const sprSandia = pixelArt(14, 8, 2, function(R) { melonSlice(R, 1); R(4, 2, 1, 1, '#1a1a1a'); R(9, 2, 1, 1, '#1a1a1a'); R(7, 3, 1, 1, '#1a1a1a'); });
   const sprSandiaMega = pixelArt(26, 14, 2, function(R) { melonSlice(R, 2); [[7, 3], [12, 3], [17, 3], [9, 6], [15, 6], [12, 8]].forEach(function(q) { R(q[0], q[1], 1, 2, '#1a1a1a'); }); });
+  const sprPapa = pixelArt(13, 10, 2, function(R, E) {
+    E(6.5, 5, 5.4, 3.8, '#8f5f2a'); E(6, 4.6, 4.8, 3.2, '#c08a45'); R(3, 3, 3, 1, '#ecc684'); R(3, 4, 1, 1, '#ecc684');
+    R(7, 3, 1, 1, '#6b431c'); R(5, 5, 1, 1, '#6b431c'); R(9, 5, 1, 1, '#6b431c');
+  });
+  const sprPapaMega = pixelArt(28, 20, 2, function(R, E) {   // papa rellena: dorada, con el relleno asomando
+    E(14, 10, 12.6, 8.6, '#9c5a17'); E(13.5, 9.4, 11.6, 7.6, '#d98a2b'); E(11, 7, 7, 4, '#f0ad4a'); R(6, 4, 5, 1, '#ffe0a0'); R(5, 5, 2, 1, '#ffe0a0');
+    E(20, 11, 4.6, 4.2, '#6d2f16'); E(20, 11, 3.6, 3.2, '#a84a24'); R(18, 10, 2, 1, '#fff4d0'); R(21, 12, 2, 1, '#4cd964'); R(19, 12, 1, 1, '#241712'); R(21, 9, 1, 1, '#ffd32a');
+    [[9, 12], [13, 14], [7, 9], [15, 5], [12, 10]].forEach(function(q) { R(q[0], q[1], 1, 1, '#9c5a17'); });
+  });
+  // Las tres opciones del inicio. pierce: a cuántos atraviesa; keep: daño que conserva tras cada uno;
+  // booms: cuántas veces explota la versión gigante (sin booms, explota en cada golpe)
+  const FRUITS = {
+    mandarina: { hud: '🍊 MANDARINAS', cd: 0.36, minCd: 0.10, dmg: 13, spd: 590, r: 7,  splash: 0,  splash360: 0,  kb: 5,  orb: 12, snd: [520, 0.06, 320], col: '#ffa502',
+      spr: sprMandarina, big: sprMandarinaMega, halo: 'rgba(255, 211, 42, 0.35)', mega: { r: 18, splash: 68, pierce: 4 }, megaIco: 'mega',
+      megaDesc: 'Recién bajada del camión en La Parada. Un solo proyectil gigante: daño <b>x3.1</b>, atraviesa hasta <b>4</b> objetivos y explota.' },
+    sandia:    { hud: '🍉 SANDÍAS',    cd: 0.94, minCd: 0.26, dmg: 42, spd: 375, r: 12, splash: 54, splash360: 46, kb: 16, orb: 26, snd: [210, 0.11, 110], col: '#ff5e57',
+      spr: sprSandia, big: sprSandiaMega, halo: 'rgba(255, 94, 87, 0.35)', mega: { r: 26, splash: 88, pierce: 4 }, megaIco: 'melon',
+      megaDesc: 'Recién bajada del camión en La Parada. Un solo proyectil gigante: daño <b>x3.1</b>, atraviesa hasta <b>4</b> objetivos y explota.' },
+    papa:      { hud: '🥔 PAPAS',      cd: 0.60, minCd: 0.17, dmg: 22, spd: 490, r: 9,  splash: 0,  splash360: 0,  kb: 7,  orb: 17, snd: [340, 0.08, 190], col: '#d98a2b', pierce: 3, keep: 0.8,
+      spr: sprPapa, big: sprPapaMega, halo: 'rgba(255, 190, 90, 0.35)', mega: { r: 22, splash: 76, pierce: 99, booms: 3 }, megaIco: 'paparellena',
+      megaDesc: 'Una <b>papa rellena gigante</b>, con su aceituna y todo: daño <b>x3.1</b>, atraviesa <b>a todos</b> y explota en los <b>3</b> primeros golpes.' }
+  };
+  function fruitShot(id, ang, spdMul, o) {
+    const F = FRUITS[id], v = F.spd * spdMul;
+    return Object.assign({ x: player.x, y: player.y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, r: F.r, kind: 'fruit', fruit: id, splash: 0 },
+      F.pierce ? { pierce: F.pierce, keep: F.keep, hitSet: [] } : null, o);
+  }
 
   // ===== SPRITES CULTURA CHICHA (4 MINIJEFES + URRACO + ALIADOS + PICKUPS) =====
   function paintChichaChar(kind, f) {
@@ -2084,7 +2128,7 @@
     }
   }
 
-  function sfxShoot(isMelon) { playTone(isMelon ? 210 : 520, isMelon ? 0.11 : 0.06, 'square', 0.05, isMelon ? 110 : 320); }
+  function sfxShoot(q) { playTone(q[0], q[1], 'square', 0.05, q[2]); }
   function sfxHit() { playTone(160, 0.05, 'triangle', 0.06, 90); }
   function sfxCoin() { playTone(980, 0.06, 'square', 0.06, 1420); }
   function sfxXp() { playTone(660, 0.05, 'sine', 0.045, 920); }
@@ -2123,13 +2167,13 @@
     { id:'firerate', ico:'⚡', name:'Al toque, Roque', max:5, cls:'card-orange',
       desc: function(l) { return 'Atiendes más rápido que combi en verde: <b>+' + (l + 1) * 20 + '%</b> de cadencia en total.'; } },
     { id:'multishot', ico:'🎯', name:'Con su yapa, casera', max:4, cls:'card-rare',
-      desc: function(l) { return 'La casera te aumenta: cada ráfaga lanza <b>' + (l + 2) + ' frutas</b>.' + (l === 3 ? ' Desbloquea su evolución.' : ''); } },
+      desc: function(l) { return 'La casera te aumenta: cada ráfaga lanza <b>' + (l + 2) + ' frutas</b>.'; } },
     { id:'speed', ico:'👟', name:'Tabas bamba', max:4,
       desc: function() { return 'Originales de Polvos Azules, te lo juro: <b>+14%</b> de velocidad y <b>+25%</b> de imán para XP y Soles.'; } },
     { id:'maxhp', ico:'❤️', name:'Criado con maca', max:5, cls:'card-watermelon',
       desc: function() { return 'Maca, quinua y siete semillas: <b>+25 HP</b> máximos y recuperas <b>35%</b> de tu vida ahora.'; } },
     { id:'orbit', ico:'🌀', name:'Ronda campesina', max:4, cls:'card-rare',
-      desc: function(l) { return '<b>' + (l + 2) + ' frutas ronderas</b> giran a tu alrededor y castigan a quien se acerque.' + (l === 3 ? ' Desbloquea su evolución.' : ''); } },
+      desc: function(l) { return '<b>' + (l + 2) + ' frutas ronderas</b> giran a tu alrededor y castigan a quien se acerque.'; } },
     { id:'xpboost', ico:'⭐', name:'Título de Azángaro', max:4, cls:'card-xp',
       desc: function(l) { return 'Sin tesis y con sello bamba: ganas <b>+' + (l + 1) * 25 + '%</b> de XP en total.'; } },
     { id:'pollojb', ico:'🐥', name:'El Pollo de JB', max:4, cls:'card-jb',
@@ -2141,6 +2185,44 @@
     { id:'labia', ico:'💰', name:'Labia criolla', max:4, cls:'card-jb',
       desc: function(l) { return 'Floreas hasta al tombo: caen más Soles y billetes, y la coima cuesta <b>' + (l + 1) * 15 + '% menos</b>.'; } }
   ];
+
+  // ===== EVOLUCIONES: al llegar al máximo, cada mejora ofrece dos facetas =====
+  const EVOS = {
+    multishot: { name: 'Evoluciona la yapa', head: 'CON SU YAPA', opts: [
+      { val: '360', cls: 'card-rare', tag: 'ÁREA', title: '¡Bajan los cerros!',
+        desc: 'Como cuando canta Chacalón: cada <b>3 ráfagas</b> lanzas además <b>10 frutas</b> en todas direcciones.' },
+      { val: 'mega', cls: 'card-evo', tag: 'PODER', title: 'Fruta al por mayor' }] },          // su texto depende de la fruta: FRUITS
+    orbit: { name: 'Evoluciona la ronda', head: 'RONDA CAMPESINA', opts: [
+      { val: 'ciclon', cls: 'card-rare', tag: 'DEFENSA', title: 'Ronda con chicote',
+        desc: 'Justicia rondera: giran <b>85% más rápido</b>, empujan enemigos y <b>bloquean proyectiles</b> pequeños.' },
+      { val: 'explosivo', cls: 'card-evo', tag: 'ATAQUE', title: 'Castillo de fiesta patronal',
+        desc: 'Paga el mayordomo: orbitan más lejos y al golpear sueltan una <b>explosión en área</b>.' }] },
+    combi: { name: 'Evoluciona la combi', head: 'COMBI ASESINA', opts: [
+      { val: 'correteo', cls: 'card-rare', tag: 'ÁREA', title: 'Correteo de combis',
+        desc: 'Se pelean el pasajero: pasan <b>3 combis seguidas</b>, cada una por su carril.' },
+      { val: 'metropolitano', cls: 'card-evo', tag: 'PODER', title: 'El Metropolitano',
+        desc: 'Hora punta en Naranjal: <b>un solo bus larguísimo</b>, daño <b>x1.8</b>, que también se lleva los <b>proyectiles</b> del camino.' }] },
+    cerros: { name: 'Evoluciona el parlante', head: 'EL VECINO Y SU PARLANTE', opts: [
+      { val: 'pared', cls: 'card-evo', tag: 'CONTROL', title: 'Pared de parlantes',
+        desc: 'Tono en la cuadra, cero permiso municipal: la onda llega <b>45% más lejos</b> y deja <b>aturdidos 1.5\u00a0s</b> a los enemigos.' },
+      { val: 'huayno', cls: 'card-rare', tag: 'DEFENSA', title: 'Huayno a todo volumen',
+        desc: 'Que lo escuche todo el barrio: la onda <b>devuelve los proyectiles</b> convertidos en notas, en vez de borrarlos.' }] },
+    finta: { name: 'Evoluciona el huaylarsh', head: 'HUAYLARSH EN ZAPATILLAS', opts: [
+      { val: 'tijeras', cls: 'card-evo', tag: 'ATAQUE', title: 'Danza de tijeras',
+        desc: 'Pacto con el Apu: tu finta deja <b>cortes en el piso</b> que dañan durante <b>2.2\u00a0s</b> a quien los pise.' },
+      { val: 'doble', cls: 'card-rare', tag: 'ESQUIVE', title: 'Doble zapateo',
+        desc: 'Bis, bis, bis: puedes hacer <b>2 fintas seguidas</b> antes de descansar.' }] },
+    pollojb: { name: 'Evoluciona el Pollo', head: 'EL POLLO DE JB', opts: [
+      { val: 'brasa', cls: 'card-evo', tag: 'ATAQUE', title: 'Pollo a la brasa',
+        desc: 'Con papas, ensalada y todas sus cremas: al terminar su baile <b>explota</b> y daña a todos los que lo rodean.' },
+      { val: 'combo', cls: 'card-rare', tag: 'DISTRACCIÓN', title: 'Combo familiar',
+        desc: 'Alcanza para todos: bailan <b>3 pollos</b> y cada enemigo persigue al que tiene más cerca.' }] },
+    tongo: { name: 'Evoluciona a Ángel Tongo', head: 'ÁNGEL TONGO', opts: [
+      { val: 'pituca', cls: 'card-rare', tag: 'ÁREA', title: 'La pituca',
+        desc: 'De Asia a San Juan de Lurigancho: sus notas <b>rebotan hasta 3 veces</b> entre enemigos.' },
+      { val: 'sufre', cls: 'card-evo', tag: 'CONTRA JEFES', title: 'Sufre, peruano, sufre',
+        desc: 'Además de sus notas, una <b>lluvia de notas</b> cae sobre el <b>jefe</b>. Si no hay jefe, sobre el enemigo más cercano.' }] }
+  };
 
   // ===== ICONOS PIXEL-ART DE LAS MEJORAS (muestran qué se mejora) =====
   const ICON_DRAW = (function() {
@@ -2186,6 +2268,7 @@
       explosivo: function(R, E) { R(8, 6, 1, 17, '#dfa66d'); R(15, 6, 1, 17, '#dfa66d'); [7, 12, 17].forEach(function(y) { R(6, y, 12, 1, '#dfa66d'); }); R(5, 22, 14, 2, BR); [[4,7,RED],[20,7,BLUE],[4,13,Y],[20,13,G],[4,18,BLUE],[20,18,RED]].forEach(function(q) { E(q[0], q[1], 2.6, 2.6, q[2]); E(q[0], q[1], 1, 1, W); }); E(12, 4, 4, 4, Y); E(12, 4, 2, 2, W); R(11, 11, 2, 2, RED); R(11, 15, 2, 2, Y); },
       melon: function(R, E) { E(12, 11, 11, 10, '#27ae60'); R(0, 0, 24, 8, null); E(12, 9, 10, 9, '#ff4757'); R(0, 0, 24, 8, null); [[7,11],[12,13],[17,11],[10,16],[15,16]].forEach(function(q) { R(q[0], q[1], 2, 2, '#1a1a1a'); }); },
       mandarina: function(R, E) { fruit(E, R, 12, 14, 8); R(14, 3, 5, 3, G); },
+      papa: function(R, E) { E(12, 12, 10.5, 7.5, '#8f5f2a'); E(11, 11, 9.4, 6.4, '#c08a45'); E(8, 8, 3.6, 1.6, '#ecc684'); [[14, 8], [9, 13], [16, 13], [5, 11], [12, 16]].forEach(function(q) { R(q[0], q[1], 2, 1, '#6b431c'); }); },
       susy13: function(R) {
         R(3, 4, 3, 16, RED); R(2, 6, 2, 2, RED);
         R(10, 4, 9, 3, RED); R(16, 7, 3, 4, RED); R(11, 10, 7, 3, RED); R(16, 13, 3, 4, RED); R(10, 17, 9, 3, RED);
@@ -2197,7 +2280,7 @@
     if (!iconCache[id]) iconCache[id] = '<img alt="" src="' + pixelArt(24, 24, 2, ICON_DRAW[id]).toDataURL() + '">';
     return iconCache[id];
   }
-  [['btn-facet-mandarina', 'mandarina'], ['btn-facet-sandia', 'melon']].forEach(function(q) {
+  [['btn-facet-mandarina', 'mandarina'], ['btn-facet-sandia', 'melon'], ['btn-facet-papa', 'papa']].forEach(function(q) {
     document.querySelector('#' + q[0] + ' .card-ico').innerHTML = icon(q[1]);
   });
   const STAT = { damage:'▲ DAÑO', firerate:'▲ DISPAROS POR SEGUNDO', multishot:'▲ FRUTAS POR DISPARO', speed:'▲ VELOCIDAD E IMÁN', maxhp:'▲ VIDA', orbit:'◆ ESCUDO', xpboost:'▲ EXPERIENCIA', pollojb:'◆ DISTRACCIÓN', ally:'▲ ALIADA', tongo:'◆ APOYO', labia:'▲ SOLES ▼ COIMA',
@@ -2408,6 +2491,19 @@
     }
   }
 
+  // Aspecto de Capi: solo estética. Se recuerda para la próxima partida
+  let skinId = 'normal';
+  try { if (localStorage.getItem('capi_skin') === 'rey') skinId = 'rey'; } catch (e) {}
+  function pickSkin(id) {
+    skinId = id;
+    try { localStorage.setItem('capi_skin', id); } catch (e) {}
+    ['normal', 'rey'].forEach(function(k) {
+      const b = document.getElementById('skin-' + k);
+      b.classList.toggle('on', k === id);
+      b.setAttribute('aria-pressed', k === id);
+    });
+  }
+
   function openFacetScreen() {
     ensureAudio();
     retryFailedBgm();
@@ -2449,10 +2545,10 @@
     player = {
       x: 0, y: 0, r: 12, hp: 100, maxHp: 100,
       xp: 0, xpFrac: 0, xpNext: 15, level: 1,
-      facet: facet, facing: 1, anim: 0,
+      facet: facet, skin: skinId, facing: 1, anim: 0,
       invuln: 0, slowTimer: 0, antiHeal: 0, ampayTimer: 0, feTimer: 0, susyDmgTimer: 0, fireCd: 0.2, orbitAngle: 0, bombCd: 5.5,
       burstCount: 0, orbitPulseCd: [0, 0, 0, 0, 0],
-      evolutions: { multishot: null, orbit: null },
+      evolutions: {},
       upgrades: { damage:0, firerate:0, multishot:0, speed:0, maxhp:0, orbit:0, xpboost:0, pollojb:0, ally:0, tongo:0, labia:0, finta:0, cerros:0, combi:0, yapeo:0, viveza:0 },
       buffs: { burn:false, shields:0, fireBonus:0, spdBonus:0, crit:0, bombs:false, revive:false, windImmune:false, dmgBonus:0, cdHaste:0 }
     };
@@ -2463,7 +2559,7 @@
     hudMode.style.borderColor = M.luis ? '#ff4757' : '#f5d76e';
     generateRegionProps(0);
     hudRegion.textContent = regionConfigs[0].emoji + ' ' + regionConfigs[0].name;
-    hudFacet.textContent = facet === 'sandia' ? '🍉 SANDÍAS' : '🍊 MANDARINAS';
+    hudFacet.textContent = (skinId === 'rey' ? '👑 ' : '') + FRUITS[facet].hud;
     hud.style.display = 'flex';
     gameState = 'playing';
     syncBgm(true);
@@ -2503,21 +2599,13 @@
     sfxFanfare();
     upgradeSub.textContent = 'Nivel ' + player.level + ' • Elige tu mejora, causa';
 
-    const evoPool = [];
-    if (player.upgrades.multishot >= 4 && !player.evolutions.multishot) {
-      evoPool.push({
-        id: 'evo_multishot', evoKey: 'multishot', ico: '⚡',
-        name: 'Evoluciona la yapa', cls: 'card-evo', tag: 'EVO',
-        desc: function() { return 'Elige: <b>¡Bajan los cerros!</b> o <b>Fruta al por mayor</b>.'; }
-      });
-    }
-    if (player.upgrades.orbit >= 4 && !player.evolutions.orbit) {
-      evoPool.push({
-        id: 'evo_orbit', evoKey: 'orbit', ico: '⚡',
-        name: 'Evoluciona la ronda', cls: 'card-evo', tag: 'EVO',
-        desc: function() { return 'Elige: <b>Ronda con chicote</b> o <b>Castillo de fiesta patronal</b>.'; }
-      });
-    }
+    const evoPool = Object.keys(EVOS).filter(function(k) {
+      return !player.evolutions[k] && player.upgrades[k] >= UPGRADES.find(function(u) { return u.id === k; }).max;
+    }).map(function(k) {
+      const E = EVOS[k];
+      return { id: 'evo_' + k, evoKey: k, name: E.name, cls: 'card-evo', tag: 'EVO',
+        desc: function() { return 'Elige: <b>' + E.opts[0].title + '</b> o <b>' + E.opts[1].title + '</b>.'; } };
+    });
 
     const pool = UPGRADES.filter(function(u) {
       if (u.id === 'ally' && !allyChosen) return false;
@@ -2545,7 +2633,7 @@
       } else {
         const lvl = player.upgrades[u.id] || 0;
         const uTitle = (u.id === 'ally' && ally) ? (ally.who === 'teto' ? 'Teto cumbiambera' : 'Miku chichera') : u.name;
-        card = buildCard(u.cls || '', icon(u.id), uTitle, lvl === 0 ? '¡NUEVO!' : 'NV ' + (lvl + 1), u.desc(lvl), statTag(u.id) + levelPips(lvl, u.max));
+        card = buildCard(u.cls || '', icon(u.id), uTitle, lvl === 0 ? '¡NUEVO!' : 'NV ' + (lvl + 1), u.desc(lvl) + (EVOS[u.id] && lvl === u.max - 1 ? ' Desbloquea su evolución.' : ''), statTag(u.id) + levelPips(lvl, u.max));
         card.addEventListener('click', function() { applyUpgrade(u.id); });
       }
       upgradeGrid.appendChild(card);
@@ -2558,29 +2646,11 @@
     gameState = 'evo';
     hideAllScreens();
     evoGrid.innerHTML = '';
-    const isMelon = player.facet === 'sandia';
-    let opts = [];
-    if (evoKey === 'multishot') {
-      evoTitle.textContent = '⚡ EVOLUCIÓN: CON SU YAPA';
-      evoSub.textContent = 'Elige uno. Dura toda la partida.';
-      opts = [
-        { val: '360', cls: 'card-rare', tag: 'ÁREA', ico: '🌀', title: '¡Bajan los cerros!',
-          desc: 'Como cuando canta Chacalón: cada <b>3 ráfagas</b> lanzas además <b>10 frutas</b> en todas direcciones.' },
-        { val: 'mega', cls: 'card-evo', tag: 'PODER', ico: isMelon ? '🍉' : '🍊', title: 'Fruta al por mayor',
-          desc: 'Recién bajada del camión en La Parada. Un solo proyectil gigante: daño <b>x3.1</b>, atraviesa hasta <b>4</b> objetivos y explota.' }
-      ];
-    } else {
-      evoTitle.textContent = '⚡ EVOLUCIÓN: RONDA CAMPESINA';
-      evoSub.textContent = 'Elige uno. Dura toda la partida.';
-      opts = [
-        { val: 'ciclon', cls: 'card-rare', tag: 'DEFENSA', ico: '🌪️', title: 'Ronda con chicote',
-          desc: 'Justicia rondera: giran <b>85% más rápido</b>, empujan enemigos y <b>bloquean proyectiles</b> pequeños.' },
-        { val: 'explosivo', cls: 'card-evo', tag: 'ATAQUE', ico: '💥', title: 'Castillo de fiesta patronal',
-          desc: 'Paga el mayordomo: orbitan más lejos y al golpear sueltan una <b>explosión en área</b>.' }
-      ];
-    }
+    const F = FRUITS[player.facet], opts = EVOS[evoKey].opts;
+    evoTitle.textContent = '⚡ EVOLUCIÓN: ' + EVOS[evoKey].head;
+    evoSub.textContent = 'Elige uno. Dura toda la partida.';
     opts.forEach(function(o) {
-      const card = buildCard(o.cls, icon(o.val === 'mega' && isMelon ? 'melon' : o.val), o.title, o.tag, o.desc);
+      const card = buildCard(o.cls, icon(o.val === 'mega' ? F.megaIco : o.val), o.title, o.tag, o.val === 'mega' ? F.megaDesc : o.desc);
       card.addEventListener('click', function() { applyEvolution(evoKey, o.val, o.title.toUpperCase()); });
       evoGrid.appendChild(card);
     });
@@ -2609,7 +2679,7 @@
       } else {
         polloJb.active = true;
         polloJb.timer = 5 + (player.upgrades.pollojb - 1) * 1.5;
-        polloJb.x = player.x + 55; polloJb.y = player.y;
+        polloJb.x = player.x + 55; polloJb.y = player.y; polloJb.bro = null;
       }
     } else if (id === 'tongo') {
       if (!tongo) {
@@ -2827,6 +2897,9 @@
       travelTitle.textContent = '🛶 ¡RUMBO A LA SELVA!';
       travelSub.textContent = 'Capi navega en peque-peque hacia la Amazonía...';
     }
+    if (player.skin === 'rey') travelSub.textContent = destReg === 1
+      ? 'El King of Capivaras viaja en el techo del bus, como en carroza real...'
+      : 'El King of Capivaras cruza el río en su peque-peque real...';
     screenTravel.classList.add('show');
   }
 
@@ -2846,10 +2919,18 @@
     syncBgm(true);
   }
 
+  const kingTravel = {};
+  Object.keys(FRUITS).forEach(function(k) { kingTravel[k] = [0, 2].map(function(f) { return paintCapi(k, f, 'rey', 1); }); });
   function renderTravelCutscene() {
     const c = travelCanvas.getContext('2d'), w = 240, h = 140;
     const t = Math.min(1, (4 - travelTimer) / 4), m = t * 4, sierra = travelDest === 1;
     function R(x, y, rw, rh, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), rw, rh); }
+    // el rey viaja de cuerpo entero para que luzca corona y capa (a escala 1, sin estirar)
+    const king = player.skin === 'rey';
+    function drawKing(x, feet) {
+      const img = kingTravel[player.facet][Math.floor(m * 6) % 2];
+      c.drawImage(img, Math.round(x), Math.round(feet - img.height + 2));
+    }
     // capa que se repite, para el parallax
     function loop(gap, speed, draw) { for (let x = -((m * speed) % gap); x < w + gap; x += gap) draw(x); }
     function peak(x, top, half, base, col, snow) {
@@ -2857,6 +2938,7 @@
     }
     (sierra ? ['#3050a8','#4878c8','#70a0e0','#a8d0f0','#f8d8a8'] : ['#203868','#385890','#c06878','#f09858','#f8d070'])
       .forEach(function(col, i) { R(0, i * 15, w, 16, col); });
+    R(0, 75, w, 65, sierra ? '#f8d8a8' : '#205830');   // tapa el cuadro anterior
     R(190, 14, 16, 24, '#f8e858'); R(186, 18, 24, 16, '#f8e858');
     loop(80, 12, function(x) { R(x + 10, 18, 26, 6, '#f8f8f8'); R(x + 16, 14, 12, 4, '#f8f8f8'); R(x + 10, 24, 26, 2, '#b8c8e8'); });
     if (sierra) {
@@ -2867,8 +2949,9 @@
       const bx = 20 + t * 130, y = 82 + (Math.floor(t * 40) % 2);
       R(bx - 2, y - 2, 68, 32, '#101020'); R(bx, y, 64, 28, '#d83030'); R(bx, y, 64, 3, '#f87858'); R(bx, y + 18, 64, 3, '#f8f8f8'); R(bx, y + 21, 64, 2, '#f8b820');
       for (let i = 0; i < 4; i++) { R(bx + 4 + i * 14, y + 5, 11, 10, '#101020'); R(bx + 5 + i * 14, y + 6, 9, 8, '#a8e8f8'); }
-      R(bx + 47, y + 8, 7, 6, '#a86830'); R(bx + 46, y + 7, 2, 2, '#a86830');   // Capi en la ventana
-      R(bx + 8, y - 8, 16, 6, '#8858a8'); R(bx + 28, y - 10, 14, 8, '#388858');  // bultos en el techo
+      if (!king) { R(bx + 47, y + 8, 7, 6, '#a86830'); R(bx + 46, y + 7, 2, 2, '#a86830'); }   // Capi en la ventana
+      R(bx + 8, y - 8, 16, 6, '#8858a8'); if (!king) R(bx + 28, y - 10, 14, 8, '#388858');  // bultos en el techo
+      if (king) drawKing(bx + 32, y + 1);
       [8, 44].forEach(function(o) { R(bx + o, y + 24, 12, 10, '#101020'); R(bx + o + 2, y + 34, 8, 2, '#101020'); R(bx + o + 4, y + 27, 4, 4, '#c8c8d8'); });
       R(bx - 8 - (t * 90) % 10, y + 24, 5, 5, '#c8c8d8');
     } else {
@@ -2879,7 +2962,8 @@
       const bx = 20 + t * 130, y = 96 + Math.round(Math.sin(t * 30) * 2);
       R(bx, y, 68, 8, '#a86830'); R(bx + 6, y + 8, 56, 5, '#684028'); R(bx + 66, y - 4, 6, 6, '#a86830');
       R(bx + 14, y - 22, 3, 22, '#684028'); R(bx + 42, y - 22, 3, 22, '#684028'); R(bx + 8, y - 28, 44, 7, '#e8c058'); R(bx + 8, y - 23, 44, 2, '#a88030');
-      R(bx + 48, y - 10, 12, 10, '#a86830'); R(bx + 49, y - 13, 3, 3, '#684028'); R(bx + 56, y - 7, 2, 2, '#101020');   // Capi
+      if (king) drawKing(bx + 45, y + 1);
+      else { R(bx + 48, y - 10, 12, 10, '#a86830'); R(bx + 49, y - 13, 3, 3, '#684028'); R(bx + 56, y - 7, 2, 2, '#101020'); }   // Capi
       R(bx - 10, y + 10, 10, 2, '#f8f8f8');
     }
     // mapa de ruta Costa - Sierra - Selva
@@ -3358,47 +3442,28 @@
         if (d < bestD) { bestD = d; target = enemies[i]; }
       }
       if (target) {
-        const isMelon = player.facet === 'sandia';
-        const baseCd = isMelon ? 0.94 : 0.36;
+        const F = FRUITS[player.facet];
         const rateMult = (1 + player.upgrades.firerate * 0.20 + player.buffs.fireBonus) * player.curse.rate;
-        player.fireCd = Math.max(isMelon ? 0.26 : 0.10, baseCd / rateMult);
+        player.fireCd = Math.max(F.minCd, F.cd / rateMult);
 
-        const baseDmg = (isMelon ? 42 : 13) * (1 + player.upgrades.damage * 0.28);
-        const projSpd = isMelon ? 375 : 590;
+        const baseDmg = F.dmg * (1 + player.upgrades.damage * 0.28);
         const count = 1 + player.upgrades.multishot;
         const baseAng = Math.atan2(target.y - player.y, target.x - player.x);
         const multiEvo = player.evolutions.multishot;
         player.burstCount++;
         if (multiEvo === 'mega') {
-          bullets.push({
-            x: player.x, y: player.y,
-            vx: Math.cos(baseAng) * (projSpd * 0.88), vy: Math.sin(baseAng) * (projSpd * 0.88),
-            r: isMelon ? 26 : 18, dmg: baseDmg * 3.1, isMelon: isMelon,
-            isMega: true, pierce: 4, hitSet: [], splash: isMelon ? 88 : 68, kind: 'fruit', life: 2.0
-          });
+          bullets.push(fruitShot(player.facet, baseAng, 0.88, Object.assign({ dmg: baseDmg * 3.1, isMega: true, hitSet: [], keep: 1, life: 2.0 }, F.mega)));
         } else {
           for (let k = 0; k < count; k++) {
-            const ang = baseAng + (k - (count - 1) / 2) * 0.16;
-            bullets.push({
-              x: player.x, y: player.y,
-              vx: Math.cos(ang) * projSpd, vy: Math.sin(ang) * projSpd,
-              r: isMelon ? 12 : 7, dmg: baseDmg, isMelon: isMelon,
-              splash: isMelon ? 54 : 0, kind: 'fruit', life: 1.6
-            });
+            bullets.push(fruitShot(player.facet, baseAng + (k - (count - 1) / 2) * 0.16, 1, { dmg: baseDmg, splash: F.splash, life: 1.6 }));
           }
           if (multiEvo === '360' && player.burstCount % 3 === 0) {
             for (let k = 0; k < 10; k++) {
-              const ang360 = (k * Math.PI * 2) / 10 + elapsed * 0.7;
-              bullets.push({
-                x: player.x, y: player.y,
-                vx: Math.cos(ang360) * (projSpd * 0.92), vy: Math.sin(ang360) * (projSpd * 0.92),
-                r: isMelon ? 12 : 7, dmg: baseDmg * 0.85, isMelon: isMelon,
-                splash: isMelon ? 46 : 0, kind: 'fruit', life: 1.35
-              });
+              bullets.push(fruitShot(player.facet, (k * Math.PI * 2) / 10 + elapsed * 0.7, 0.92, { dmg: baseDmg * 0.85, splash: F.splash360, life: 1.35 }));
             }
           }
         }
-        sfxShoot(isMelon);
+        sfxShoot(F.snd);
       }
     }
 
@@ -3407,10 +3472,9 @@
       const orbitEvo = player.evolutions.orbit;
       const spinMult = orbitEvo === 'ciclon' ? 1.85 : 1.0;
       player.orbitAngle += dt * 3.0 * spinMult;
-      const isMelon = player.facet === 'sandia';
       const cnt = player.upgrades.orbit + 1;
       const rad = 64 + player.upgrades.orbit * 4 + (orbitEvo === 'explosivo' ? 22 : 0);
-      const orbDmg = (isMelon ? 26 : 12) * (1 + player.upgrades.damage * 0.25);
+      const orbDmg = FRUITS[player.facet].orb * (1 + player.upgrades.damage * 0.25);
       for (let i = 0; i < cnt; i++) {
         const a = player.orbitAngle + (i * Math.PI * 2) / cnt;
         const ox = player.x + Math.cos(a) * rad;
@@ -3500,6 +3564,7 @@
         polloJb.anim += dt * 7;
         if (polloJb.timer <= 0) {
           polloJb.active = false;
+          if (player.evolutions.pollojb === 'brasa') polloBoom();
           polloJb.cd = Math.max(10, 20 - (player.upgrades.pollojb - 1) * 2.5);
         }
       } else {
@@ -3509,6 +3574,7 @@
           polloJb.timer = 5 + (player.upgrades.pollojb - 1) * 1.5;
           polloJb.x = player.x + (Math.random() - 0.5) * 110;
           polloJb.y = player.y + (Math.random() - 0.5) * 110;
+          polloJb.bro = null;
           addFloatText(polloJb.x, polloJb.y - 34, '🐥 ¡BAILA EL POLLO DE JB!', '#ffd32a', 14);
         }
       }
@@ -3570,9 +3636,11 @@
             const a = elapsed * 2 + (k * Math.PI * 2) / noteCount;
             bullets.push({
               x: tongo.x, y: tongo.y, vx: Math.cos(a)*350, vy: Math.sin(a)*350,
-              r: 10, dmg: 20 + player.upgrades.tongo * 8, kind: 'note_tongo', life: 1.5
+              r: 10, dmg: 20 + player.upgrades.tongo * 8, kind: 'note_tongo', life: 1.5,
+              bounce: player.evolutions.tongo === 'pituca' ? 3 : 0
             });
           }
+          if (player.evolutions.tongo === 'sufre') rainNotes();
         }
         if (tongo.timer <= 0) {
           tongo.active = false;
@@ -3885,61 +3953,59 @@
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       let hit = false;
       const canPierce = !!(b.isMega || b.pierce > 0);
-      if (boss && Math.hypot(boss.x - b.x, boss.y - b.y) < boss.r + b.r) {
+      const col = b.fruit ? FRUITS[b.fruit].col : '#ffa502';
+      const boom = function() {        // ¿explota en este golpe? La papa rellena solo en los primeros
+        if (!b.isMega || b.booms === 0) return false;
+        if (b.booms) b.booms--;
+        shockwaves.push({ x: b.x, y: b.y, maxR: b.splash, col: col, life: 0.26, maxLife: 0.26 });
+        return true;
+      };
+      if (boss && b.last !== boss && Math.hypot(boss.x - b.x, boss.y - b.y) < boss.r + b.r) {
         if (!canPierce || b.hitSet.indexOf(boss) === -1) {
           damageEnemy(boss, b.dmg, true);
           if (canPierce) {
             b.hitSet.push(boss);
-            b.pierce--;
-            if (b.isMega) {
-              shockwaves.push({ x: b.x, y: b.y, maxR: b.splash, col: b.isMelon ? '#ff5e57' : '#ffa502', life: 0.26, maxLife: 0.26 });
-              addParticles(b.x, b.y, '#ffd32a', 12, 160);
-            }
+            b.pierce--; b.dmg *= b.keep || 1;
+            if (boom()) addParticles(b.x, b.y, '#ffd32a', 12, 160);
             if (b.pierce <= 0) hit = true;
           } else {
-            hit = true;
+            hit = !bounceNote(b, boss);
           }
         }
       }
-      if (!hit && miniBoss && miniBoss.hp > 0 && Math.hypot(miniBoss.x - b.x, miniBoss.y - b.y) < miniBoss.r + b.r) {
+      if (!hit && miniBoss && b.last !== miniBoss && miniBoss.hp > 0 && Math.hypot(miniBoss.x - b.x, miniBoss.y - b.y) < miniBoss.r + b.r) {
         if (!canPierce || b.hitSet.indexOf(miniBoss) === -1) {
           damageEnemy(miniBoss, b.dmg, true);
           if (canPierce) {
             b.hitSet.push(miniBoss);
-            b.pierce--;
-            if (b.isMega) {
-              shockwaves.push({ x: b.x, y: b.y, maxR: b.splash, col: b.isMelon ? '#ff5e57' : '#ffa502', life: 0.26, maxLife: 0.26 });
-              addParticles(b.x, b.y, '#ffd32a', 12, 160);
-            }
+            b.pierce--; b.dmg *= b.keep || 1;
+            if (boom()) addParticles(b.x, b.y, '#ffd32a', 12, 160);
             if (b.pierce <= 0) hit = true;
           } else {
-            hit = true;
+            hit = !bounceNote(b, miniBoss);
           }
         }
       }
       if (!hit) {
         for (let j = 0; j < enemies.length; j++) {
           const e = enemies[j];
-          if (canPierce && b.hitSet.indexOf(e) !== -1) continue;
+          if (b.last === e || (canPierce && b.hitSet.indexOf(e) !== -1)) continue;
           if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
-            const kb = b.isMega ? 24 : (b.isMelon ? 16 : 5);
+            const kb = b.isMega ? 24 : (b.fruit ? FRUITS[b.fruit].kb : 5);
             const d = Math.hypot(b.vx, b.vy) || 1;
             damageEnemy(e, b.dmg, false, (b.vx/d)*kb, (b.vy/d)*kb);
-            if (b.splash > 0) {
-              addParticles(b.x, b.y, b.isMelon ? '#ff5e57' : '#ffa502', b.isMega ? 12 : 8, b.isMega ? 155 : 120);
-              if (b.isMega) {
-                shockwaves.push({ x: b.x, y: b.y, maxR: b.splash, col: b.isMelon ? '#ff5e57' : '#ffa502', life: 0.26, maxLife: 0.26 });
-              }
+            if (b.splash > 0 && (!b.isMega || boom())) {
+              addParticles(b.x, b.y, col, b.isMega ? 12 : 8, b.isMega ? 155 : 120);
               enemies.forEach(function(e2) {
                 if (e2 !== e && Math.hypot(e2.x - b.x, e2.y - b.y) < b.splash) damageEnemy(e2, b.dmg * (b.isMega ? 0.55 : 0.45), false);
               });
             }
             if (canPierce) {
               b.hitSet.push(e);
-              b.pierce--;
+              b.pierce--; b.dmg *= b.keep || 1;
               if (b.pierce <= 0) { hit = true; break; }
             } else {
-              hit = true; break;
+              hit = !bounceNote(b, e); break;
             }
           }
         }
@@ -3949,7 +4015,6 @@
     if (miniBoss && miniBoss.hp <= 0) onMiniBossDefeated();
 
     // 11. Update Enemies
-    const targetEnt = (polloJb && polloJb.active) ? polloJb : player;
     countPnpWinding();
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
@@ -3982,11 +4047,11 @@
         continue;
       }
       recycleFarEnemy(e);
-      let tgt = targetEnt;
+      let tgt = chaseTarget(e);
       e.idle = false;
       if (e.guard) {
         if (e.guard !== tiaShop) e.guard = null;     // la Tía se fue: el escolta queda como policía normal
-        else if (targetEnt === player && Math.hypot(player.x - tiaShop.x, player.y - tiaShop.y) > 200) {
+        else if (tgt === player && Math.hypot(player.x - tiaShop.x, player.y - tiaShop.y) > 200) {
           tgt = { x: tiaShop.x + e.gx, y: tiaShop.y + e.gy };
           e.idle = Math.hypot(tgt.x - e.x, tgt.y - e.y) <= 14;
         }
@@ -4064,7 +4129,7 @@
       coimeador.msgTimer += dt;
       if (coimeador.msgTimer > 2.2) { coimeador.msgTimer = 0; coimeador.msgIdx = 1 - coimeador.msgIdx; }
       if (coimeador.promptCd > 0) coimeador.promptCd -= dt;
-      const cTgt = (polloJb && polloJb.active) ? polloJb : player;
+      const cTgt = chaseTarget(coimeador);
       const dx = cTgt.x - coimeador.x, dy = cTgt.y - coimeador.y;
       const d = Math.hypot(dx, dy) || 1;
       if (d > 26) {
@@ -4527,6 +4592,8 @@
     if (player.antiHeal > 0) addPill('💉 SIN CURACIÓN: ' + player.antiHeal.toFixed(1) + 's', '#00d2d3');
     if (coimeador) addPill('🐢 RALENTIZADO', '#ff9f43');
     if (coimeroCooldown > 0) addPill('🛡️ SIN COIMEROS: ' + Math.ceil(coimeroCooldown) + 's', '#2ecc71');
+    const evoMarks = ['combi', 'cerros', 'finta', 'pollojb', 'tongo'].map(function(k) { return EVO_MARK[player.evolutions[k]] || ''; }).join(' ').trim();
+    if (evoMarks) addPill('⚡ ' + evoMarks, '#ffd32a');     // una sola pastilla: en el celular no caben cinco
     if (player.evolutions.multishot === '360') addPill('🌀 BAJAN LOS CERROS', '#00d2d3');
     else if (player.evolutions.multishot === 'mega') addPill('🍉 AL POR MAYOR', '#ffd32a');
     if (player.evolutions.orbit === 'ciclon') addPill('🌪️ RONDA CON CHICOTE', '#7ef2f3');
@@ -4957,9 +5024,11 @@
     // 8. El Pollo de JB
     if (polloJb && polloJb.active) {
       const jf = sprPolloJB[Math.floor(polloJb.anim) % 2];
-      ctx.fillStyle = 'rgba(255, 211, 42, 0.28)';
-      pixelOval(polloJb.x, polloJb.y + 18, 30, 30);
-      ctx.drawImage(jf, Math.round(polloJb.x - jf.width/2), Math.round(polloJb.y - jf.height/2));
+      polloSpots().forEach(function(p) {
+        ctx.fillStyle = 'rgba(255, 211, 42, 0.28)';
+        pixelOval(p.x, p.y + 18, 30, 30);
+        ctx.drawImage(jf, Math.round(p.x - jf.width/2), Math.round(p.y - jf.height/2));
+      });
       ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 12px "Pixelify Sans", monospace'; ctx.textAlign = 'center';
       outlineText('🐥 ¡BAILA POLLO!', polloJb.x, polloJb.y - 34);
     }
@@ -4988,7 +5057,7 @@
       const img = fr ? fr[e.idle ? 1 : Math.floor(step) % 4] : (e.kind === 'urraco' ? sprUrraco[Math.floor(step) % 2] : e.spr);
       const hop = e.kind === 'zancudo' ? 6 + Math.sin(step * 0.45) * 5 : (fr ? 0 : Math.abs(Math.sin(step * 1.6)) * 4);   // el zancudo vuela
       ctx.translate(Math.round(e.x), Math.round(e.y - hop));
-      if (polloJb && polloJb.active ? polloJb.x < e.x : player.x < e.x) ctx.scale(-1, 1);
+      if (chaseTarget(e).x < e.x) ctx.scale(-1, 1);
       ctx.drawImage(img, -img.width / 2, fr ? 22 - img.height : -img.height / 2);
       ctx.restore();
       if (e.stunTimer > 0) {
@@ -5111,7 +5180,7 @@
     // 12. CAPI (compacto) + Orbital Shield & Evolution Visuals
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     pixelOval(player.x, player.y + 17, 18, 5);
-    const capiSet = player.facet === 'sandia' ? sprCapiW : sprCapiT;
+    const capiSet = sprCapi[player.skin][player.facet];
     const cf = capiSet[Math.floor(player.anim * 1.3) % 4];
     ctx.save();
     ctx.translate(Math.round(player.x), Math.round(player.y));
@@ -5143,8 +5212,7 @@
 
     if (player.upgrades.orbit > 0) {
       const orbitEvo = player.evolutions.orbit;
-      const isMelon = player.facet === 'sandia';
-      const ospr = isMelon ? sprSandia : sprMandarina;
+      const ospr = FRUITS[player.facet].spr;
       const cnt = player.upgrades.orbit + 1;
       const rad = 64 + player.upgrades.orbit * 4 + (orbitEvo === 'explosivo' ? 22 : 0);
       if (orbitEvo === 'ciclon') {
@@ -5166,15 +5234,9 @@
     // 13. Player Bullets, Castillo Chickens & Satirical Boss Projectiles
     bullets.forEach(function(b) {
       if (b.kind === 'fruit') {
-        const fspr = b.isMelon ? sprSandia : sprMandarina;
-        if (b.isMega) {
-          const mspr = b.isMelon ? sprSandiaMega : sprMandarinaMega;
-          ctx.fillStyle = b.isMelon ? 'rgba(255, 94, 87, 0.35)' : 'rgba(255, 211, 42, 0.35)';
-          pixelOval(b.x, b.y, b.r + 6, b.r + 6);
-          ctx.drawImage(mspr, Math.round(b.x - mspr.width / 2), Math.round(b.y - mspr.height / 2));
-        } else {
-          ctx.drawImage(fspr, Math.round(b.x - fspr.width/2), Math.round(b.y - fspr.height/2));
-        }
+        const F = FRUITS[b.fruit], img = b.isMega ? F.big : F.spr;
+        if (b.isMega) { ctx.fillStyle = F.halo; pixelOval(b.x, b.y, b.r + 6, b.r + 6); }
+        ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - img.height / 2));
       } else if (b.kind === 'raaa_ally') {
         ctx.save(); ctx.translate(b.x, b.y);
         ctx.font = 'bold 12px "Press Start 2P", monospace'; ctx.textAlign = 'center';
@@ -5189,6 +5251,7 @@
       }
     });
 
+    drawNoteRain();
     chickens.forEach(function(c) {
       const img = Math.floor(elapsed * 10) % 2 ? FX.chicken1 : FX.chicken0;
       ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y));
@@ -5308,6 +5371,13 @@
   document.getElementById('btn-play').addEventListener('click', openModeScreen);
   document.getElementById('btn-facet-mandarina').addEventListener('click', function() { startGame('mandarina'); });
   document.getElementById('btn-facet-sandia').addEventListener('click', function() { startGame('sandia'); });
+  document.getElementById('btn-facet-papa').addEventListener('click', function() { startGame('papa'); });
+  ['normal', 'rey'].forEach(function(id) {
+    const btn = document.getElementById('skin-' + id);
+    btn.querySelector('.skin-pic').appendChild(paintCapi('mandarina', 0, id));
+    btn.addEventListener('click', function() { pickSkin(id); });
+  });
+  pickSkin(skinId);
   document.getElementById('btn-boss-fight').addEventListener('click', function() { ensureAudio(); retryFailedBgm(); hideAllScreens(); gameState = 'playing'; syncBgm(true); });
   document.getElementById('btn-pick-miku').addEventListener('click', function() { chooseAlly('miku'); });
   document.getElementById('btn-pick-teto').addEventListener('click', function() { chooseAlly('teto'); });
@@ -5936,11 +6006,14 @@
   let capiCombis = [];
   function fintaCd(l) { return 3.4 - l * 0.6; }
   function initCapiSkills() {
-    capiCombis = []; hazards = []; gasClouds = []; arena = null;
-    Object.assign(player, { vx: 0, vy: 0, mx: 1, my: 0, dashT: 0, dashCd: 0, parryT: 0, dodgeT: 0, held: 0, grabCd: 6, curse: { dmg: 1, xp: 1, spd: 1, rate: 1, hurt: 1, list: [] }, dashHit: [], cerrosCd: 2, combiCd: 2, yapeoAcc: 0 });
+    capiCombis = []; danceCuts = []; noteRain = []; hazards = []; gasClouds = []; arena = null;
+    Object.assign(player, { vx: 0, vy: 0, mx: 1, my: 0, dashT: 0, dashCd: 0, dashStock: 0, parryT: 0, dodgeT: 0, held: 0, grabCd: 6, curse: { dmg: 1, xp: 1, spd: 1, rate: 1, hurt: 1, list: [] }, dashHit: [], cerrosCd: 2, combiCd: 2, yapeoAcc: 0 });
   }
+  function fintaReady() { return player.dashCd <= 0 || (player.dashStock > 0 && player.dashT <= 0); }
   function doFinta() {
-    if (mash() || gameState !== 'playing' || player.dashCd > 0 || (duel && duel.intro > 0)) return;
+    if (mash() || gameState !== 'playing' || !fintaReady() || (duel && duel.intro > 0)) return;
+    // Doble zapateo: la primera finta deja otra guardada; la segunda la gasta
+    player.dashStock = player.evolutions.finta === 'doble' && player.dashCd <= 0 ? 1 : 0;
     player.parryT = M.parry; player.dodgeT = 0.34;
     player.dashT = 0.2; player.dashCd = fintaCd(player.upgrades.finta || 0); player.dashHit = [];
     player.invuln = Math.max(player.invuln, 0.34);
@@ -5959,6 +6032,10 @@
       player.dashT -= dt;
       player.x += player.mx * 560 * dt; player.y += player.my * 560 * dt;
       particles.push({ x: player.x, y: player.y + 6, vx: -player.mx * 60, vy: -player.my * 60, col: '#ffeaa7', r: 6, life: 0.25 });
+      const lastCut = danceCuts[danceCuts.length - 1];
+      if (player.evolutions.finta === 'tijeras' && (!lastCut || Math.hypot(lastCut.x - player.x, lastCut.y - player.y) > 26)) {
+        danceCuts.push({ x: player.x, y: player.y + 8, life: 2.2, flip: danceCuts.length % 2 });
+      }
       if (l.finta > 0) enemies.forEach(function(e) {
         if (player.dashHit.indexOf(e) < 0 && Math.hypot(e.x - player.x, e.y - player.y) < 42) {
           player.dashHit.push(e); damageEnemy(e, l.finta * 45, false, player.mx * 30, player.my * 30);
@@ -5968,15 +6045,20 @@
     if (l.cerros > 0) {
       player.cerrosCd -= dt;
       if (player.cerrosCd <= 0) {
-        const R = 130 + l.cerros * 20, dmg = 20 + l.cerros * 20 + player.level * 3;
+        const pared = player.evolutions.cerros === 'pared';
+        const R = (130 + l.cerros * 20) * (pared ? 1.45 : 1), dmg = 20 + l.cerros * 20 + player.level * 3;
         player.cerrosCd = 8 - l.cerros;
         shockwaves.push({ x: player.x, y: player.y, maxR: R, col: '#ff4fa3', life: 0.4, maxLife: 0.4 }, { x: player.x, y: player.y, maxR: R * 0.7, col: '#2fe0e1', life: 0.4, maxLife: 0.4 });
         addFloatText(player.x, player.y - 40, '📻 ¡SÚBELE, VECINO!', '#ff9ff3', 14);
         playTone(196, 0.25, 'square', 0.06, 392);
         enemies.forEach(function(e) {
           const d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
-          if (d < R) damageEnemy(e, dmg, false, (e.x - player.x) / d * 60, (e.y - player.y) / d * 60);
+          if (d >= R) return;
+          damageEnemy(e, dmg, false, (e.x - player.x) / d * 60, (e.y - player.y) / d * 60);
+          if (pared) e.stunTimer = Math.max(e.stunTimer || 0, 1.5);
         });
+        if (pared && miniBoss && Math.hypot(miniBoss.x - player.x, miniBoss.y - player.y) < R + miniBoss.r) miniBoss.stunTimer = Math.max(miniBoss.stunTimer, 0.6);
+        if (player.evolutions.cerros === 'huayno') returnShots(R);
         [boss, miniBoss].forEach(function(b) { if (b && Math.hypot(b.x - player.x, b.y - player.y) < R + b.r) damageEnemy(b, dmg, true); });
         enemyBullets = enemyBullets.filter(function(b) { return b.r > 12 || Math.hypot(b.x - player.x, b.y - player.y) > R; });
       }
@@ -5985,24 +6067,24 @@
       player.combiCd -= dt;
       const t = boss || miniBoss || enemies.reduce(function(a, e) { return !a || Math.hypot(e.x - player.x, e.y - player.y) < Math.hypot(a.x - player.x, a.y - player.y) ? e : a; }, null);
       if (player.combiCd <= 0 && t && Math.hypot(t.x - player.x, t.y - player.y) < 420) {
-        const dir = t.x > player.x ? 1 : -1;
         player.combiCd = 11.5 - l.combi * 1.5;
-        capiCombis.push({ x: player.x - dir * (W / 2 + 60), y: t.y, dir: dir, life: 3, dmg: 40 + l.combi * 45 + player.level * 5, hit: [] });
-        addFloatText(player.x, player.y - 40, '🚐 ¡AL FONDO HAY SITIO!', '#fbc531', 14);
+        launchCapiCombis(t, 40 + l.combi * 45 + player.level * 5);
         playTone(520, 0.12, 'square', 0.05, 520);
       }
     }
     for (let i = capiCombis.length - 1; i >= 0; i--) {
       const c = capiCombis[i];
       c.x += c.dir * 620 * dt; c.life -= dt;
+      if (c.bus) enemyBullets = enemyBullets.filter(function(b) { return Math.abs(b.x - c.x) > c.half || Math.abs(b.y - c.y) > 34; });
       enemies.concat([boss, miniBoss]).forEach(function(e) {
-        if (!e || c.hit.indexOf(e) >= 0 || Math.abs(e.x - c.x) > 44 + e.r || Math.abs(e.y - c.y) > 22 + e.r) return;
+        if (!e || c.hit.indexOf(e) >= 0 || Math.abs(e.x - c.x) > c.half + e.r || Math.abs(e.y - c.y) > 22 + e.r) return;
         c.hit.push(e);
         const big = e === boss || e === miniBoss;
         damageEnemy(e, c.dmg * (big ? 1.5 : 1), big, c.dir * 50, 0);
       });
       if (c.life <= 0) capiCombis.splice(i, 1);
     }
+    updateCuts(dt); updateNoteRain(dt);
   }
   function onSolesPicked(val) {
     if (!(player.upgrades.yapeo > 0)) return;
@@ -6013,10 +6095,120 @@
       healPlayer(h, '📲 ¡YAPEO +' + h + ' HP!');
     }
   }
+  // ===== FACETAS DE LAS CINCO MEJORAS =====
+  let danceCuts = [], noteRain = [];
+  const EVO_MARK = { correteo: '🚐', metropolitano: '🚌', pared: '🔊', huayno: '🎶', tijeras: '✂️', doble: '👟', brasa: '🍗', combo: '🐥', pituca: '💅', sufre: '😭' };
+  function launchCapiCombis(t, dmg) {
+    const evo = player.evolutions.combi, dir = t.x > player.x ? 1 : -1, bus = evo === 'metropolitano';
+    const half = bus ? sprMetro.width / 2 - 2 : 44;
+    // correteo: la primera va al objetivo y las otras por los carriles vecinos, una detrás de otra
+    (evo === 'correteo' ? [0, -58, 58] : [0]).forEach(function(lane, i) {
+      const back = W / 2 + half + 16 + i * 150;
+      capiCombis.push({ x: player.x - dir * back, y: t.y + lane, dir: dir, life: Math.max(3, (back + W / 2 + half) / 620), dmg: dmg * (bus ? 1.8 : 1), half: half, bus: bus, hit: [] });
+    });
+    addFloatText(player.x, player.y - 40, bus ? '🚌 ¡AVANCEN AL FONDO!' : (evo ? '🚐 ¡CORRETEO, CORRETEO!' : '🚐 ¡AL FONDO HAY SITIO!'), '#fbc531', 14);
+  }
+  // Huayno: los proyectiles chicos vuelven como notas hacia el enemigo más cercano
+  function returnShots(R) {
+    enemyBullets = enemyBullets.filter(function(b) {
+      if (b.r > 12 || Math.hypot(b.x - player.x, b.y - player.y) > R) return true;
+      const t = boss || miniBoss || nearestEnemy(b.x, b.y, 600, null);
+      const a = t ? Math.atan2(t.y - b.y, t.x - b.x) : Math.atan2(-b.vy, -b.vx);
+      bullets.push({ x: b.x, y: b.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, r: 10, dmg: Math.max(30, (b.dmg || 15) * 2), kind: 'note_huayno', life: 1.5 });
+      return false;
+    });
+  }
+  function nearestEnemy(x, y, maxD, skip) {
+    let best = null;
+    enemies.concat([boss, miniBoss]).forEach(function(e) {
+      if (!e || e === skip || e.hp <= 0) return;
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d < maxD) { maxD = d; best = e; }
+    });
+    return best;
+  }
+  // La pituca: tras golpear a "from" la nota salta a otro. Devuelve false si ya no rebota
+  function bounceNote(b, from) {
+    if (!(b.bounce > 0)) return false;
+    const t = nearestEnemy(b.x, b.y, 280, from);
+    if (!t) return false;
+    const a = Math.atan2(t.y - b.y, t.x - b.x);
+    b.bounce--; b.last = from; b.vx = Math.cos(a) * 420; b.vy = Math.sin(a) * 420; b.life = 0.9;
+    return true;
+  }
+  // Sufre, peruano, sufre: notas que caen del cielo sobre el objetivo
+  function rainNotes() {
+    const t = boss || miniBoss || nearestEnemy(player.x, player.y, 420, null);
+    if (!t) return;
+    for (let k = 0; k < 3; k++) {
+      noteRain.push({ x: t.x + (Math.random() - 0.5) * 80, y: t.y + (Math.random() - 0.5) * 60, t: 0.45 + k * 0.1, dmg: (20 + player.upgrades.tongo * 8) * 0.35 });
+    }
+  }
+  function updateNoteRain(dt) {
+    for (let i = noteRain.length - 1; i >= 0; i--) {
+      const n = noteRain[i];
+      n.t -= dt;
+      if (n.t > 0) continue;
+      noteRain.splice(i, 1);
+      addParticles(n.x, n.y, '#ffd32a', 4, 80);
+      enemies.concat([boss, miniBoss]).forEach(function(e) {
+        if (e && Math.hypot(e.x - n.x, e.y - n.y) < 34 + e.r) damageEnemy(e, n.dmg, e === boss || e === miniBoss);
+      });
+    }
+  }
+  function drawNoteRain() {
+    const img = noteSprite('#ffd32a');
+    noteRain.forEach(function(n) {
+      ctx.fillStyle = 'rgba(255, 211, 42, 0.3)'; pixelOval(n.x, n.y, 12, 5);
+      ctx.drawImage(img, Math.round(n.x - img.width / 2), Math.round(n.y - img.height - n.t * 520));
+    });
+  }
+  // Danza de tijeras: cada enemigo recibe un corte cada 0.4 s, aunque pise varios a la vez
+  function updateCuts(dt) {
+    danceCuts = danceCuts.filter(function(c) { return (c.life -= dt) > 0; });
+    enemies.concat([boss, miniBoss]).forEach(function(e) {
+      if (!e) return;
+      if (e.cutCd > 0) { e.cutCd -= dt; return; }
+      if (!danceCuts.some(function(c) { return Math.hypot(e.x - c.x, e.y - c.y) < 22 + e.r; })) return;
+      const big = e === boss || e === miniBoss;
+      e.cutCd = 0.4;
+      damageEnemy(e, (25 + player.level * 3) * (big ? 0.6 : 1), big);
+    });
+  }
+  function drawCuts() {
+    danceCuts.forEach(function(c) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, c.life / 0.5);
+      ctx.translate(Math.round(c.x), Math.round(c.y)); if (c.flip) ctx.scale(-1, 1);
+      ctx.drawImage(sprCut, -sprCut.width / 2, -sprCut.height / 2);
+      ctx.restore();
+    });
+  }
+  // Pollo: con «Combo familiar» bailan tres alrededor del primero
+  function polloSpots() {
+    if (player.evolutions.pollojb !== 'combo') return [polloJb];
+    if (!polloJb.bro) polloJb.bro = [[-105, 80], [105, 80]].map(function(q) { return { x: polloJb.x + q[0], y: polloJb.y + q[1] }; });
+    return [polloJb].concat(polloJb.bro);
+  }
+  function chaseTarget(e) {      // a quién persigue: al pollo que tenga más cerca o, si no baila, a Capi
+    if (!polloJb || !polloJb.active) return player;
+    return polloSpots().reduce(function(a, p) { return Math.hypot(p.x - e.x, p.y - e.y) < Math.hypot(a.x - e.x, a.y - e.y) ? p : a; });
+  }
+  function polloBoom() {
+    const R = 150, dmg = 140 + player.level * 12, x = polloJb.x, y = polloJb.y;
+    shockwaves.push({ x: x, y: y, maxR: R, col: '#ff7f11', life: 0.4, maxLife: 0.4 }, { x: x, y: y, maxR: R * 0.65, col: '#ffd32a', life: 0.4, maxLife: 0.4 });
+    addParticles(x, y, '#ff7f11', 24, 210);
+    addFloatText(x, y - 40, '🍗 ¡POLLO A LA BRASA!', '#ff9f43', 17);
+    playTone(95, 0.25, 'sawtooth', 0.08, 40);
+    enemies.concat([boss, miniBoss]).forEach(function(e) {
+      if (e && Math.hypot(e.x - x, e.y - y) < R + e.r) damageEnemy(e, dmg, e === boss || e === miniBoss);
+    });
+  }
   function drawCapiCombis() {
+    drawCuts();
     capiCombis.forEach(function(c) {
       ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y)); ctx.scale(c.dir, 1);
-      ctx.drawImage(sprCapiCombi, -sprCapiCombi.width / 2, -sprCapiCombi.height / 2);
+      const img = c.bus ? sprMetro : sprCapiCombi;
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
       ctx.restore();
     });
   }
@@ -6025,6 +6217,57 @@
     [4, 13, 22, 31].forEach(function(x) { R(x, 6, 7, 5, '#48dbfb'); R(x, 6, 3, 2, '#dff9fb'); }); R(40, 6, 5, 6, '#48dbfb');
     R(6, 1, 26, 3, '#c0392b'); R(9, 2, 4, 1, '#ffd32a'); R(15, 2, 6, 1, '#ffd32a'); R(23, 2, 5, 1, '#ffd32a');
     E(10, 21, 4, 4, '#17171c'); E(10, 21, 1.6, 1.6, '#aab4c0'); E(36, 21, 4, 4, '#17171c'); E(36, 21, 1.6, 1.6, '#aab4c0'); R(43, 14, 2, 3, '#fff36b');
+  });
+  const sprMetro = pixelArt(112, 32, 2, function(R, E) {   // bus articulado: dos vagones, fuelle y franja gris
+    [[1, 52], [59, 52]].forEach(function(q) {
+      R(q[0], 4, q[1], 22, '#f2f4f7'); R(q[0], 4, q[1], 2, '#ffffff'); R(q[0], 16, q[1], 6, '#c9ced6'); R(q[0], 22, q[1], 4, '#6f7884'); R(q[0], 15, q[1], 1, '#e8362d');
+      for (let i = 0; i < 5; i++) { R(q[0] + 3 + i * 10, 7, 8, 7, '#2a3a4a'); R(q[0] + 4 + i * 10, 8, 3, 3, '#8fe3f7'); }
+      R(q[0] + 13, 7, 7, 18, '#48505c'); R(q[0] + 14, 8, 2, 16, '#8fe3f7'); R(q[0] + 17, 8, 2, 16, '#8fe3f7');
+      E(q[0] + 8, 26, 4, 4, '#17171c'); E(q[0] + 8, 26, 1.6, 1.6, '#aab4c0'); E(q[0] + 42, 26, 4, 4, '#17171c'); E(q[0] + 42, 26, 1.6, 1.6, '#aab4c0');
+    });
+    for (let i = 0; i < 6; i++) R(53 + i, 5, 1, 20, i % 2 ? '#2a2a30' : '#5c6773');
+    R(104, 6, 7, 10, '#48dbfb'); R(104, 6, 3, 4, '#dff9fb'); R(66, 1, 34, 3, '#2a2a30'); for (let x = 68; x < 98; x += 5) R(x, 2, 3, 1, '#ffb52e');
+    R(109, 20, 2, 3, '#fff36b');
+  });
+  const sprCut = pixelArt(24, 16, 2, function(R) {         // tajo cruzado de tijeras
+    for (let i = 0; i < 20; i++) { R(2 + i, 2 + Math.floor(i * 0.6), 2, 2, '#dff9fb'); R(21 - i, 2 + Math.floor(i * 0.6), 2, 1, '#ff4757'); }
+    R(8, 5, 6, 2, '#ffffff');
+  }, '#5c1a24');
+  ['combi', 'cerros', 'finta', 'pollojb', 'tongo'].forEach(function(id) {
+    ICON_DRAW['evo_' + id] = function(R, E) { ICON_DRAW[id](R, E); R(18, 0, 2, 1, '#4cd964'); R(17, 1, 4, 1, '#4cd964'); R(16, 2, 6, 1, '#4cd964'); R(18, 3, 2, 5, '#4cd964'); };
+  });
+  Object.assign(ICON_DRAW, {
+    correteo: function(R, E) { [[7, 1, '#e84118'], [1, 9, '#2ecc71'], [8, 17, '#2fb8ff']].forEach(function(q) { R(q[0], q[1], 15, 5, '#f5f6fa'); R(q[0], q[1] + 3, 15, 1, q[2]); R(q[0] + 2, q[1] + 1, 3, 2, '#48dbfb'); R(q[0] + 7, q[1] + 1, 3, 2, '#48dbfb'); R(q[0] + 12, q[1] + 1, 3, 2, '#48dbfb'); R(q[0] + 2, q[1] + 5, 2, 1, '#aab4c0'); R(q[0] + 11, q[1] + 5, 2, 1, '#aab4c0'); }); },
+    metropolitano: function(R, E) { R(0, 6, 11, 11, '#f2f4f7'); R(13, 6, 11, 11, '#f2f4f7'); R(11, 7, 2, 10, '#5c6773'); R(0, 12, 11, 1, '#e8362d'); R(13, 12, 11, 1, '#e8362d'); R(0, 14, 24, 3, '#8d99a6'); [1, 6, 14, 19].forEach(function(x) { R(x, 8, 4, 3, '#48dbfb'); }); [3, 8, 16, 21].forEach(function(x) { E(x, 18, 2, 2, '#2a2a30'); }); R(14, 3, 9, 2, '#ffb52e'); },
+    pared: function(R, E) { [[2, 1], [13, 1], [2, 12], [13, 12]].forEach(function(q) { R(q[0], q[1], 9, 10, '#3a3a44'); E(q[0] + 4.5, q[1] + 6, 3.4, 3.4, '#aab4c0'); E(q[0] + 4.5, q[1] + 6, 1.5, 1.5, '#ff4757'); R(q[0] + 3, q[1] + 1, 3, 1, '#ffd32a'); }); },
+    huayno: function(R, E) { E(5, 17, 3, 2.6, '#ffd32a'); R(7, 6, 2, 11, '#ffd32a'); E(15, 15, 3, 2.6, '#ffd32a'); R(17, 4, 2, 11, '#ffd32a'); R(7, 4, 12, 3, '#ffd32a'); R(1, 21, 10, 2, '#2fe0e1'); R(1, 20, 2, 4, '#2fe0e1'); R(0, 21, 1, 2, '#2fe0e1'); E(21, 21, 2, 2, '#ff4757'); },
+    tijeras: function(R, E) { for (let i = 0; i < 13; i++) { R(5 + i, 13 - i, 2, 2, '#dff9fb'); R(17 - i, 13 - i, 2, 2, '#aab4c0'); } E(6, 18, 4, 4, '#ff4757'); E(6, 18, 2, 2, null); E(18, 18, 4, 4, '#ff4757'); E(18, 18, 2, 2, null); R(11, 8, 2, 2, '#ffd32a'); },
+    doble: function(R) { [[1, 1], [7, 12]].forEach(function(q) { R(q[0] + 1, q[1], 6, 6, '#d61f2c'); R(q[0] + 1, q[1] + 4, 13, 3, '#d61f2c'); R(q[0], q[1] + 7, 15, 2, '#ffffff'); R(q[0] + 4, q[1] + 2, 3, 1, '#ffd32a'); R(q[0] + 6, q[1] + 4, 3, 1, '#ffd32a'); }); R(17, 3, 6, 2, '#fff'); R(0, 16, 5, 2, '#fff'); },
+    brasa: function(R, E) { [[2, 8], [20, 8], [5, 3], [17, 3], [11, 0]].forEach(function(q) { R(q[0], q[1], 2, 5, '#ff7f11'); R(q[0], q[1] + 2, 2, 3, '#ffd32a'); }); E(12, 14, 8.5, 6.5, '#a94f0c'); E(11, 13, 7, 5, '#d97514'); E(9, 11, 3, 2, '#f5a632'); R(2, 16, 3, 2, '#f7f0da'); R(20, 16, 3, 2, '#f7f0da'); R(4, 21, 16, 2, '#f4f8fa'); },
+    combo: function(R, E) { [[6, 8], [18, 8], [12, 16]].forEach(function(q) { E(q[0], q[1], 5, 5.5, '#27ae60'); E(q[0], q[1] + 1, 3.6, 3.6, '#ffd32a'); R(q[0] - 3, q[1] - 1, 2, 2, '#130d10'); R(q[0] + 1, q[1] - 1, 2, 2, '#130d10'); R(q[0] - 1, q[1] + 2, 2, 1, '#ff7f11'); }); },
+    pituca: function(R, E) { for (let i = 0; i < 5; i++) { R(2 + i, 16 - i * 2, 2, 2, '#fff'); R(8 + i, 8 + i * 2, 2, 2, '#fff'); R(14 + i, 16 - i * 2, 2, 2, '#fff'); } E(3, 19, 3, 3, '#ff4757'); E(8, 6, 3, 3, '#ff4757'); E(13, 19, 3, 3, '#ff4757'); R(20, 1, 2, 7, '#ffd32a'); R(22, 2, 2, 2, '#ffd32a'); E(19.5, 8, 2.2, 2, '#ffd32a'); },
+    sufre: function(R, E) { [[3, 0], [11, 2], [19, 0]].forEach(function(q) { R(q[0] + 1, q[1], 2, 6, '#ffd32a'); R(q[0] + 3, q[1] + 1, 1, 2, '#ffd32a'); E(q[0] + 0.8, q[1] + 6, 2, 1.8, '#ffd32a'); }); E(12, 17, 7, 6, '#d9a07a'); R(7, 15, 4, 1, '#130d10'); R(13, 15, 4, 1, '#130d10'); R(8, 16, 2, 5, '#2fb8ff'); R(14, 16, 2, 5, '#2fb8ff'); R(10, 20, 4, 2, '#7c2f2f'); }
+  });
+  // Iconos de la pantalla de dificultad
+  Object.assign(ICON_DRAW, {
+    modo_facil: function(R) {          // el sillón del tío con vara
+      R(4, 5, 16, 9, '#d9772b'); R(4, 5, 16, 2, '#f2a154'); R(11, 7, 2, 7, '#a9521a'); R(5, 13, 14, 4, '#f2a154'); R(5, 16, 14, 3, '#a9521a');
+      R(1, 10, 4, 9, '#d9772b'); R(1, 10, 4, 2, '#f2a154'); R(19, 10, 4, 9, '#d9772b'); R(19, 10, 4, 2, '#f2a154'); R(3, 19, 2, 3, '#6b3a1c'); R(19, 19, 2, 3, '#6b3a1c');
+      R(14, 9, 4, 4, '#ffd32a'); R(14, 9, 4, 1, '#fff0a8');
+    },
+    modo_normal: function(R, E) {      // la bandera flameando en su asta
+      E(3, 2.5, 2, 2, '#ffd32a'); R(2, 4, 2, 19, '#b98a4e'); R(2, 4, 1, 19, '#dfb67c');
+      for (let x = 0; x < 18; x++) { const y = 5 + [0, 0, 1, 1, 1, 0, 0, 0, -1, -1, 0, 0, 1, 1, 1, 0, 0, 0][x], w = x > 5 && x < 12; R(4 + x, y, 1, 12, w ? '#ffffff' : '#d91023'); R(4 + x, y + 10, 1, 2, w ? '#cfd6de' : '#a00c1a'); }
+    },
+    modo_dificil: function(R, E) {     // candela
+      E(12, 15, 8, 8, '#ff4d1f'); R(10, 2, 3, 8, '#ff4d1f'); R(8, 5, 6, 6, '#ff4d1f'); R(13, 4, 2, 5, '#ff4d1f'); R(5, 8, 2, 6, '#ff4d1f'); R(17, 6, 2, 7, '#ff4d1f');
+      E(12, 17, 5.6, 5.8, '#ff9f1a'); R(10, 9, 3, 5, '#ff9f1a'); R(15, 11, 2, 4, '#ff9f1a'); E(12, 19, 3.4, 3.8, '#ffe14d'); R(11, 14, 2, 3, '#ffe14d'); R(11, 19, 2, 3, '#fff8d0');
+    },
+    modo_luis: function(R, E) {        // calavera
+      E(12, 10, 9.5, 8.5, '#f1f3f5'); R(6, 15, 12, 6, '#f1f3f5'); R(18, 7, 3, 6, '#c3cad2'); R(16, 17, 2, 4, '#c3cad2'); R(6, 4, 5, 1, '#ffffff');
+      E(8, 11, 2.9, 3, '#17171c'); E(16, 11, 2.9, 3, '#17171c'); R(8, 11, 1, 1, '#ff4757'); R(16, 11, 1, 1, '#ff4757');
+      R(11, 14, 2, 2, '#17171c'); [8, 11, 14].forEach(function(x) { R(x, 18, 1, 3, '#17171c'); });
+    }
   });
   const btnFinta = document.getElementById('btn-finta');
   btnFinta.addEventListener('pointerdown', function(e) { e.preventDefault(); doFinta(); });
@@ -6042,7 +6285,7 @@
   const fintaCtx = btnFinta.querySelector('canvas').getContext('2d');
   let fintaDrawn = '';
   function updateFintaButton() {
-    const cd = Math.max(0, player.dashCd), ready = cd <= 0;
+    const cd = Math.max(0, player.dashCd), ready = cd <= 0 || player.dashStock > 0;
     const txt = ready ? 'FINTA' : cd.toFixed(1);
     if (txt === fintaDrawn) return;
     fintaDrawn = txt;
@@ -6128,7 +6371,7 @@
     grid.innerHTML = '';
     Object.keys(MODES).forEach(function(id) {
       const m = MODES[id], best = getBest(id);
-      const card = buildCard(m.cls, m.ico, m.name, wins[id] ? '✔ GANADO' : m.tag,
+      const card = buildCard(m.cls, icon('modo_' + id), m.name, wins[id] ? '✔ GANADO' : m.tag,
         m.desc + (best > 0 && !wins[id] ? '<br>Tu récord: <b>' + bestText(best) + '</b>' : ''));
       card.id = 'mode-' + id;
       card.addEventListener('click', function() { modeId = id; M = m; openFacetScreen(); });
@@ -6190,6 +6433,10 @@
   };
   const sprSoul = pixelArt(11, 10, 2, function(R) {     // la carita de Capi
     R(1, 2, 9, 7, '#b87a43'); R(1, 1, 2, 2, '#8a5a34'); R(8, 1, 2, 2, '#8a5a34'); R(1, 2, 9, 1, '#d99a5e'); R(3, 4, 1, 2, '#130d10'); R(7, 4, 1, 2, '#130d10'); R(4, 6, 3, 2, '#6d4528');
+  }, '#ffffff');
+  const sprSoulKing = pixelArt(11, 14, 2, function(R) {   // la misma carita, con corona
+    R(1, 6, 9, 7, '#b87a43'); R(1, 5, 2, 2, '#8a5a34'); R(8, 5, 2, 2, '#8a5a34'); R(1, 6, 9, 1, '#d99a5e'); R(3, 8, 1, 2, '#130d10'); R(7, 8, 1, 2, '#130d10'); R(4, 10, 3, 2, '#6d4528');
+    R(3, 3, 5, 3, '#ffd32a'); R(3, 1, 1, 2, '#ffd32a'); R(5, 1, 1, 2, '#ffd32a'); R(7, 1, 1, 2, '#ffd32a'); R(5, 4, 1, 1, '#d61f2c');
   }, '#ffffff');
   function readMove() {
     let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
@@ -6355,7 +6602,10 @@
       } else if (b.kind === 'inti') { const im = FX.inti; ctx.drawImage(im, Math.round(b.x - im.width / 2), Math.round(b.y - im.height / 2)); }
       else drawBossShot(b, elapsed);
     });
-    if (!(player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0)) ctx.drawImage(sprSoul, Math.round(q.px - 11), Math.round(q.py - 10));
+    if (!(player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0)) {
+      const soul = player.skin === 'rey' ? sprSoulKing : sprSoul;
+      ctx.drawImage(soul, Math.round(q.px - 11), Math.round(q.py + 10 - soul.height));
+    }
     ctx.restore();
     ctx.strokeStyle = q.hurt > 0 ? '#ff4757' : (q.flash > 0 ? '#ffd32a' : '#ffffff'); ctx.lineWidth = 4;
     ctx.strokeRect(cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4);
