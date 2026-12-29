@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  * { font-variant-ligatures: none !important; }   /* en Pixelify Sans, «fi» unida parece una A; !important porque font: la reinicia */
   html, body {
     width: 100%; height: 100%; overflow: hidden;
     background: #141a12; color: #fff8e7;
@@ -327,6 +328,30 @@
     .mini-card { width: min(94vw, 640px); max-height: 96vh; padding-bottom: 6px; } .mini-top { padding: 6px 8px 4px; border-bottom-width: 3px; } .mini-body { padding: 8px 12px 4px; }
     .mini-who { margin: 2px 0 4px; } .mini-row { margin-top: 4px; padding: 3px 10px; font-size: 13px; } .mini-card .btn-arcade { padding: 9px 20px; margin: 4px 5px 6px; }
   }
+  /* ===== NOVEDADES ===== */
+  #btn-news { position: relative; padding: 9px 18px; }
+  #btn-news img, .news-head img { width: 24px; height: 24px; image-rendering: pixelated; }
+  .news-new {
+    position: absolute; top: -11px; right: -12px; padding: 3px 7px; border-radius: 6px; border: 2px solid #141a12;
+    font: 700 12px/1.1 'Pixelify Sans', monospace; color: #111; background: #ffd32a;
+  }
+  @media (max-height: 430px) { .title-btn { display: inline-block; vertical-align: middle; } }
+  #news-more { font: 700 14px/1.3 'Pixelify Sans', monospace; color: #ffd32a; margin-bottom: 4px; }
+  #news-more.end { visibility: hidden; }
+  #screen-news .panel { display: flex; flex-direction: column; overflow: hidden; }
+  .news-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .news-head .title-arcade { font-size: 16px; margin: 0; }
+  #news-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 12px 0 8px; padding-right: 6px; text-align: left; touch-action: pan-y; }
+  #news-list:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .news-day { margin-bottom: 18px; }
+  .news-day:last-child { margin-bottom: 0; }
+  .news-day h2 { font: 700 20px/1.2 'Pixelify Sans', monospace; color: #ffd32a; text-shadow: 2px 2px 0 #000; }
+  .news-day time { display: block; font: 700 13px/1.4 'Nunito', system-ui, sans-serif; color: #a9dfbf; margin-bottom: 4px; }
+  .news-item { display: grid; grid-template-columns: 48px 1fr; gap: 12px; padding: 9px 0; border-top: 2px solid #35473b; }
+  .news-item img { width: 48px; height: 48px; image-rendering: pixelated; }
+  .news-item h3 { font: 700 17px/1.2 'Pixelify Sans', monospace; color: #fff; }
+  .news-item p { font: 600 14px/1.4 'Nunito', system-ui, sans-serif; color: #e6f2ea; margin-top: 2px; }
+  .news-item b { color: #ffe066; font-weight: 800; }
   @media (prefers-reduced-motion: reduce) { .card-evo, .pips i.next { animation: none; } }
   .panel.travel16 { width: min(94vw, 520px); background: #181c48; border: 4px solid #f8f8f8; border-radius: 4px; box-shadow: 0 0 0 4px #3858b8, 0 0 0 8px #101020; padding: 14px; }
   .travel16 #travel-canvas { width: 100%; height: auto; max-width: none; image-rendering: pixelated; border: 4px solid #101020; border-radius: 0; margin: 10px 0; box-sizing: border-box; }
@@ -389,12 +414,23 @@
     <div class="sub-arcade">
       Recorre la <b>Costa</b>, la <b>Sierra</b> y la <b>Selva</b>. Sobrevive a las oleadas, esquiva combis y coimeros, y vence a <b>3 dúos de jefes</b>: uno cada 4 minutos.
     </div>
-    <button class="btn-arcade" id="btn-play">▶ JUGAR</button>
+    <div class="title-btn"><button class="btn-arcade" id="btn-play">▶ JUGAR</button></div>
+    <div class="title-btn"><button class="btn-arcade btn-blue" id="btn-news">NOVEDADES</button></div>
     <div class="controls-hint">
       🎮 <b>PC:</b> WASD / Flechas para mover • <b>Espacio</b> para la finta (esquive) • Disparo automático • P para pausa<br>
       📱 <b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla • Botón <b>FINTA</b> para esquivar<br>
       ✨ <b>Contragolpe:</b> haz la finta justo cuando te llega el golpe y lo devuelves
     </div>
+  </div>
+</div>
+
+<!-- ===== NOVEDADES (el contenido está en la tabla NEWS) ===== -->
+<div class="overlay" id="screen-news" role="dialog" aria-labelledby="news-title">
+  <div class="panel">
+    <div class="news-head"><div class="title-arcade" id="news-title">NOVEDADES</div></div>
+    <div id="news-list" tabindex="0" aria-labelledby="news-title"></div>
+    <div id="news-more" aria-hidden="true">▼ Desliza, hay más</div>
+    <div><button class="btn-arcade" id="btn-news-back">VOLVER</button></div>
   </div>
 </div>
 
@@ -405,7 +441,7 @@
     <div class="sub-arcade">¿Con qué va a pelear Capi?</div>
     <div class="skin-row" role="group" aria-label="Aspecto de Capi">
       <button class="skin-btn" id="skin-normal"><span class="skin-pic"></span><b>Capi</b><small>El de siempre</small></button>
-      <button class="skin-btn" id="skin-rey"><span class="skin-pic"></span><b>King of Capivaras</b><small>Solo cambia el look</small></button>
+      <button class="skin-btn" id="skin-rey"><span class="skin-pic"></span><b>King of Capibaras</b><small>Solo cambia el look</small></button>
     </div>
     <div class="grid-2 stack">
       <div class="card card-orange" id="btn-facet-mandarina">
@@ -658,7 +694,7 @@
   const goStats = document.getElementById('go-stats');
 
   // ===== CAPI: vista de lado, cabeza recta horizontal, escala entera 2 y 4 cuadros =====
-  // skin 'rey' (King of Capivaras): mismo Capi con capa roja y corona; el lienzo crece para que quepan
+  // skin 'rey' (King of Capibaras): mismo Capi con capa roja y corona; el lienzo crece para que quepan
   function paintCapi(facet, f, skin, S) {
     const king = skin === 'rey', OX = king ? 2 : 0, OY = king ? 5 : 0;
     const GW = 24 + OX * 2, GH = 25 + OY;
@@ -2898,8 +2934,8 @@
       travelSub.textContent = 'Capi navega en peque-peque hacia la Amazonía...';
     }
     if (player.skin === 'rey') travelSub.textContent = destReg === 1
-      ? 'El King of Capivaras viaja en el techo del bus, como en carroza real...'
-      : 'El King of Capivaras cruza el río en su peque-peque real...';
+      ? 'El King of Capibaras viaja en el techo del bus, como en carroza real...'
+      : 'El King of Capibaras cruza el río en su peque-peque real...';
     screenTravel.classList.add('show');
   }
 
@@ -6382,6 +6418,62 @@
   const hudMode = document.createElement('div');
   hudMode.className = 'chip';
   hudTime.parentNode.appendChild(hudMode);
+
+  // ===== NOVEDADES: al publicar cambios, agrega un bloque ARRIBA con un id nuevo =====
+  // El id del primer bloque decide si el botón muestra «NUEVO». icon es un dibujo de ICON_DRAW.
+  Object.assign(ICON_DRAW, {
+    periodico: function(R) { R(2, 3, 18, 18, '#f4eedd'); R(20, 7, 3, 14, '#c9bd9c'); R(4, 5, 14, 3, '#d61f2c'); R(4, 10, 6, 6, '#2fb8ff'); R(5, 13, 4, 3, '#b87a43'); [10, 12, 14].forEach(function(y) { R(12, y, 6, 1, '#5c6773'); }); R(4, 18, 14, 1, '#5c6773'); },
+    corona: function(R, E) { R(3, 9, 18, 9, '#ffd32a'); R(3, 5, 3, 5, '#ffd32a'); R(10, 3, 4, 7, '#ffd32a'); R(18, 5, 3, 5, '#ffd32a'); R(7, 7, 2, 3, '#ffd32a'); R(15, 7, 2, 3, '#ffd32a'); R(3, 9, 18, 1, '#fff0a8'); R(3, 17, 18, 3, '#c98a1b'); E(12, 13.5, 2.4, 2.4, '#ff4757'); R(6, 12, 2, 3, '#2fb8ff'); R(16, 12, 2, 3, '#2fb8ff'); },
+    cuadro: function(R, E) { R(2, 2, 20, 20, '#ffffff'); R(4, 4, 16, 16, '#101418'); E(12, 13, 3.4, 3, '#b87a43'); R(10, 12, 1, 1, '#130d10'); R(13, 12, 1, 1, '#130d10'); R(6, 6, 3, 3, '#ff4757'); R(15, 6, 3, 3, '#ff4757'); R(6, 16, 3, 3, '#ff4757'); },
+    gorra: function(R, E) { E(12, 9, 10, 6, '#2f5a45'); R(4, 11, 16, 5, '#1d3527'); R(3, 16, 18, 3, '#14100f'); R(5, 16, 14, 1, '#5c6773'); R(10, 7, 4, 5, '#ffd32a'); R(11, 12, 2, 1, '#ffd32a'); R(11, 8, 2, 2, '#fff0a8'); },
+    banda: function(R, E) { E(12, 5, 4.5, 4.5, '#eebd96'); R(8, 1, 8, 2, '#17171c'); R(3, 11, 18, 12, '#22242c'); R(10, 10, 4, 5, '#ffffff'); for (let i = 0; i < 12; i++) { R(4 + i, 11 + i, 2, 1, '#d91023'); R(6 + i, 11 + i, 2, 1, '#ffffff'); R(8 + i, 11 + i, 2, 1, '#d91023'); } },
+    pincel: function(R) { for (let i = 0; i < 10; i++) R(12 + i, 10 - i, 3, 3, '#d9b27a'); R(9, 11, 5, 4, '#aab4c0'); R(5, 14, 6, 5, '#ff4fa3'); R(3, 18, 5, 3, '#ff4fa3'); R(12, 19, 3, 3, '#2fe0e1'); R(16, 19, 3, 3, '#ffd32a'); R(20, 19, 3, 3, '#4cd964'); }
+  });
+  const NEWS = [
+    { id: '2026-12-29', date: '29 de diciembre de 2026', title: 'Papas, corona y modo Luis', items: [
+      { icon: 'papa', name: 'Ahora también hay papas', text: 'Tercera opción al empezar: cada papa <b>atraviesa hasta 3 enemigos</b> en fila.' },
+      { icon: 'corona', name: 'King of Capibaras', text: 'Capi con corona y capa. Solo cambia el look, pero qué look. Se elige <b>antes de empezar</b>.' },
+      { icon: 'evo_combi', name: 'Dos facetas para elegir', text: 'La combi, el parlante, la finta, el Pollo de JB y Ángel Tongo ofrecen <b>dos caminos</b> cuando llegan al máximo.' },
+      { icon: 'modo_luis', name: 'Cuatro modos de dificultad', text: 'Fácil, Normal, Difícil y <b>Luis</b>, donde nadie se salva. El juego guarda tu <b>récord</b> en cada uno.' },
+      { icon: 'finta', name: 'Contragolpe', text: 'Haz la finta <b>justo cuando te llega el golpe</b> y lo devuelves.' },
+      { icon: 'cuadro', name: 'Momentos de esquive', text: 'Los jefes te encierran en un cuadro. Muévete y <b>esquiva todo</b> por unos segundos.' }
+    ] },
+    { id: '2026-12-28', date: '28 de diciembre de 2026', title: 'Se puso bravo el Perú', items: [
+      { icon: 'speed', name: 'La finta', text: 'Esquive rápido con <b>Espacio</b> o con el botón <b>FINTA</b> en el celular.' },
+      { icon: 'gorra', name: 'Policías con mañas', text: 'Varazos, bombas lacrimógenas, perdigones y papeletas que te quitan Soles. Todo <b>avisa antes</b> de caer.' },
+      { icon: 'banda', name: 'Jefes más bravos', text: 'Cada jefe tiene su propio ataque y una <b>segunda fase</b> a media vida. Cuando se cansan, reciben más daño.' },
+      { icon: 'combi', name: 'Cinco mejoras nuevas', text: 'Huaylarsh en zapatillas, El vecino y su parlante, Combi asesina, Yapéame causa y Viveza criolla.' },
+      { icon: 'xpboost', name: 'Mejoras bien peruanas', text: 'Las mejoras de siempre ahora tienen nombre con calle, como Título de Azángaro o <b>¡Bajan los cerros!</b>' },
+      { icon: 'pincel', name: 'Dibujos nuevos', text: 'Todo en pixel art más nítido, con minijefes rediseñados y <b>rayos azules</b> para Alberto.' }
+    ] }
+  ];
+  const screenNews = document.getElementById('screen-news'), btnNews = document.getElementById('btn-news'), newsList = document.getElementById('news-list');
+  document.querySelector('.news-head').insertAdjacentHTML('afterbegin', icon('periodico'));
+  btnNews.insertAdjacentHTML('afterbegin', icon('periodico'));
+  newsList.innerHTML = NEWS.map(function(n) {
+    return '<section class="news-day"><h2>' + n.title + '</h2><time datetime="' + n.id.slice(0, 10) + '">' + n.date + '</time>' + n.items.map(function(it) {
+      return '<div class="news-item">' + icon(it.icon) + '<div><h3>' + it.name + '</h3><p>' + it.text + '</p></div></div>';
+    }).join('') + '</section>';
+  }).join('');
+  let newsSeen = '';
+  try { newsSeen = localStorage.getItem('capi_novedades') || ''; } catch (e) {}
+  if (newsSeen !== NEWS[0].id) btnNews.insertAdjacentHTML('beforeend', '<span class="news-new">NUEVO</span>');
+  function newsMore() { document.getElementById('news-more').classList.toggle('end', newsList.scrollTop + newsList.clientHeight >= newsList.scrollHeight - 8); }
+  newsList.addEventListener('scroll', newsMore, { passive: true });
+  window.addEventListener('resize', newsMore);
+  function closeNews() { hideAllScreens(); screenTitle.classList.add('show'); btnNews.focus(); }
+  btnNews.addEventListener('click', function() {
+    const badge = btnNews.querySelector('.news-new');
+    if (badge) badge.remove();
+    try { localStorage.setItem('capi_novedades', NEWS[0].id); } catch (e) {}
+    hideAllScreens();
+    screenNews.classList.add('show');
+    newsList.scrollTop = 0;
+    newsList.focus();
+    newsMore();
+  });
+  document.getElementById('btn-news-back').addEventListener('click', closeNews);
+  window.addEventListener('keydown', function(e) { if (e.code === 'Escape' && screenNews.classList.contains('show')) closeNews(); });
 
   // ===== PARRY: la finta justo cuando llega el golpe =====
   let hitStop = 0;
