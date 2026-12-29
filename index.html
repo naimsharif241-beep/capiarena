@@ -328,6 +328,12 @@
     .mini-card { width: min(94vw, 640px); max-height: 96vh; padding-bottom: 6px; } .mini-top { padding: 6px 8px 4px; border-bottom-width: 3px; } .mini-body { padding: 8px 12px 4px; }
     .mini-who { margin: 2px 0 4px; } .mini-row { margin-top: 4px; padding: 3px 10px; font-size: 13px; } .mini-card .btn-arcade { padding: 9px 20px; margin: 4px 5px 6px; }
   }
+  /* ===== PARTIDA GUARDADA ===== */
+  #continue-box[hidden], #mode-save[hidden] { display: none; }
+  #btn-continue { flex-direction: column; }
+  #btn-continue small { font: 700 13px/1.3 'Nunito', system-ui, sans-serif; }
+  #mode-save { margin-bottom: 12px; padding: 10px 12px; background: #1a2029; border: 2px solid #ff9f43; border-radius: 10px; font: 600 14px/1.4 'Nunito', system-ui, sans-serif; color: #f1f5f8; }
+  #mode-save .btn-arcade { padding: 9px 18px; margin: 8px 0 6px; }
   /* ===== NOVEDADES ===== */
   #btn-news { position: relative; padding: 9px 18px; }
   #btn-news img, .news-head img { width: 24px; height: 24px; image-rendering: pixelated; }
@@ -415,6 +421,7 @@
       Recorre la <b>Costa</b>, la <b>Sierra</b> y la <b>Selva</b>. Sobrevive a las oleadas, esquiva combis y coimeros, y vence a <b>3 dúos de jefes</b>: uno cada 4 minutos.
     </div>
     <div class="title-btn"><button class="btn-arcade" id="btn-play">▶ JUGAR</button></div>
+    <div class="title-btn" id="continue-box" hidden><button class="btn-arcade btn-orange" id="btn-continue">CONTINUAR<small></small></button></div>
     <div class="title-btn"><button class="btn-arcade btn-blue" id="btn-news">NOVEDADES</button></div>
     <div class="controls-hint">
       🎮 <b>PC:</b> WASD / Flechas para mover • <b>Espacio</b> para la finta (esquive) • Disparo automático • P para pausa<br>
@@ -2902,6 +2909,7 @@
       bossSubStep = 0;
       bossDuoIdx++;
       if (bossDuoIdx === 1 && !allyChosen) {
+        writeSave();                       // aún falta elegir aliada: al continuar se vuelve a preguntar
         openAllyPickScreen();
       } else if (bossDuoIdx < 3) {
         startTravelCutscene(bossDuoIdx);
@@ -2914,6 +2922,7 @@
           '⏱ Tiempo: <b>' + formatTime(elapsed) + '</b> • ⭐ Nivel: <b>' + player.level + '</b><br>' +
           '💰 Soles: <b>S/ ' + soles + '</b> • 🏅 Puntaje: <b>' + score + '</b><br>🎮 Modo: <b>' + M.name + '</b>' + (M.luis ? '<br>💀 <b>¡Le ganaste al modo Luis! Ya puedes postular a la presidencia.</b>' : '');
         saveWin(modeId);
+        clearSave();
         screenGameOver.classList.add('show');
       }
     }
@@ -2923,6 +2932,7 @@
   function startTravelCutscene(destReg) {
     resetMotionForMenu();
     travelDest = destReg;
+    saveOk = writeSave();
     travelTimer = 4;
     gameState = 'travel';
     hideAllScreens();
@@ -2953,6 +2963,8 @@
     hideAllScreens();
     gameState = 'playing';
     syncBgm(true);
+    if (saveOk) showBanner('PARTIDA GUARDADA', 'Si sales, vuelves aquí con CONTINUAR', 3.0, '#7bed9f');
+    saveOk = false;
   }
 
   const kingTravel = {};
@@ -3220,6 +3232,7 @@
         });
       } else {
         player.hp = 0;
+        clearSave();
         resetMotionForMenu();
         gameState = 'gameover';
         hideAllScreens();
@@ -5405,9 +5418,9 @@
   }
 
   document.getElementById('btn-play').addEventListener('click', openModeScreen);
-  document.getElementById('btn-facet-mandarina').addEventListener('click', function() { startGame('mandarina'); });
-  document.getElementById('btn-facet-sandia').addEventListener('click', function() { startGame('sandia'); });
-  document.getElementById('btn-facet-papa').addEventListener('click', function() { startGame('papa'); });
+  document.getElementById('btn-facet-mandarina').addEventListener('click', function() { newGame('mandarina'); });
+  document.getElementById('btn-facet-sandia').addEventListener('click', function() { newGame('sandia'); });
+  document.getElementById('btn-facet-papa').addEventListener('click', function() { newGame('papa'); });
   ['normal', 'rey'].forEach(function(id) {
     const btn = document.getElementById('skin-' + id);
     btn.querySelector('.skin-pic').appendChild(paintCapi('mandarina', 0, id));
@@ -6391,7 +6404,7 @@
   const screenMode = document.createElement('div');
   screenMode.className = 'overlay'; screenMode.id = 'screen-mode';
   screenMode.innerHTML = '<div class="panel"><div class="title-arcade" style="font-size:16px;">🎮 ELIGE TU MODO</div>'
-    + '<div class="sub-arcade">¿Qué tan bravo quieres el Perú?</div><div class="grid-2 stack" id="mode-grid"></div></div>';
+    + '<div class="sub-arcade">¿Qué tan bravo quieres el Perú?</div><div id="mode-save" hidden><span></span><br><button class="btn-arcade btn-orange">CONTINUAR</button><br>Si empiezas otra, esa se borra.</div><div class="grid-2 stack" id="mode-grid"></div></div>';
   screenFacet.parentNode.appendChild(screenMode);
   function openModeScreen() {
     ensureAudio();
@@ -6413,11 +6426,74 @@
       card.addEventListener('click', function() { modeId = id; M = m; openFacetScreen(); });
       grid.appendChild(card);
     });
+    refreshSaveUI();
     screenMode.classList.add('show');
   }
   const hudMode = document.createElement('div');
   hudMode.className = 'chip';
   hudTime.parentNode.appendChild(hudMode);
+
+  // ===== PARTIDA GUARDADA =====
+  // Una sola partida, en este navegador. Es una foto de Capi al dejar una región; se borra al perder, al ganar o al empezar otra.
+  // Si cambias lo que se guarda de forma incompatible, sube SAVE_V: las partidas viejas se ignoran.
+  const SAVE_KEY = 'capi_partida', SAVE_V = 1;
+  const own = function(o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  let saveOk = false;
+  function writeSave() {
+    const data = {
+      v: SAVE_V, at: Date.now(), mode: modeId, region: bossDuoIdx,
+      elapsed: elapsed, score: score, soles: soles, shopPurchases: shopPurchases, allyChosen: allyChosen,
+      timers: [spawnTimer, pickupTimer, shopTimer, eventTimer, coimeroCooldown],
+      player: Object.assign({}, player, { dashHit: [] }),          // dashHit apunta a enemigos vivos
+      chichaAllies: chichaAllies, polloJb: polloJb, ally: ally, tongo: tongo,
+      coins: coins, gems: gems, pickups: pickups                    // el botín del jefe se recoge al llegar
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+  }
+  function readSave() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+      const ok = s && s.v === SAVE_V && own(MODES, s.mode) && (s.region === 1 || s.region === 2) && s.player && own(FRUITS, s.player.facet)
+        && s.player.hp >= 0 && s.player.maxHp > 0 && s.player.level > 0 && s.elapsed >= 0 && Array.isArray(s.timers) && s.chichaAllies
+        && [s.coins, s.gems, s.pickups].every(Array.isArray);
+      return ok ? s : null;
+    } catch (e) { return null; }
+  }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function saveText(s) { return ['Costa', 'Sierra', 'Selva'][s.region] + ' · Nivel ' + s.player.level + ' · Modo ' + MODES[s.mode].name; }
+  function refreshSaveUI() {
+    const s = readSave(), box = document.getElementById('mode-save');
+    document.getElementById('continue-box').hidden = box.hidden = !s;
+    if (!s) return;
+    document.querySelector('#btn-continue small').textContent = saveText(s);
+    box.querySelector('span').textContent = 'Tienes una partida guardada: ' + saveText(s);
+  }
+  function newGame(facet) { clearSave(); startGame(facet); }
+  function continueGame() {
+    const s = readSave();
+    if (!s) { refreshSaveUI(); return; }
+    modeId = s.mode; M = MODES[modeId];
+    pickSkin(s.player.skin === 'rey' ? 'rey' : 'normal');
+    startGame(s.player.facet);
+    // Se copia sobre una partida nueva, para que lo que se agregue al juego después conserve su valor inicial
+    const fresh = player;
+    player = Object.assign({}, fresh, s.player, { skin: skinId });
+    ['upgrades', 'buffs', 'evolutions', 'curse'].forEach(function(k) { player[k] = Object.assign({}, fresh[k], s.player[k]); });
+    Object.assign(chichaAllies, s.chichaAllies);
+    elapsed = s.elapsed; score = s.score; soles = s.soles; shopPurchases = s.shopPurchases; allyChosen = s.allyChosen;
+    [spawnTimer, pickupTimer, shopTimer, eventTimer, coimeroCooldown] = s.timers;
+    polloJb = s.polloJb; ally = s.ally; tongo = s.tongo;
+    coins = s.coins; gems = s.gems; pickups = s.pickups;
+    bossDuoIdx = travelDest = regionIndex = s.region;
+    if (!allyChosen) { openAllyPickScreen(); return; }
+    finishTravelCutscene();
+    player.invuln = Math.max(player.invuln, 2);                     // respiro al volver
+    showBanner('¡CAPI HA VUELTO!', 'Sigues desde el inicio de la ' + ['Costa', 'Sierra', 'Selva'][regionIndex], 3.0, '#7bed9f');
+    updateHUD();
+  }
+  document.getElementById('btn-continue').addEventListener('click', continueGame);
+  document.querySelector('#mode-save button').addEventListener('click', continueGame);
+  refreshSaveUI();
 
   // ===== NOVEDADES: al publicar cambios, agrega un bloque ARRIBA con un id nuevo =====
   // El id del primer bloque decide si el botón muestra «NUEVO». icon es un dibujo de ICON_DRAW.
@@ -6429,7 +6505,14 @@
     banda: function(R, E) { E(12, 5, 4.5, 4.5, '#eebd96'); R(8, 1, 8, 2, '#17171c'); R(3, 11, 18, 12, '#22242c'); R(10, 10, 4, 5, '#ffffff'); for (let i = 0; i < 12; i++) { R(4 + i, 11 + i, 2, 1, '#d91023'); R(6 + i, 11 + i, 2, 1, '#ffffff'); R(8 + i, 11 + i, 2, 1, '#d91023'); } },
     pincel: function(R) { for (let i = 0; i < 10; i++) R(12 + i, 10 - i, 3, 3, '#d9b27a'); R(9, 11, 5, 4, '#aab4c0'); R(5, 14, 6, 5, '#ff4fa3'); R(3, 18, 5, 3, '#ff4fa3'); R(12, 19, 3, 3, '#2fe0e1'); R(16, 19, 3, 3, '#ffd32a'); R(20, 19, 3, 3, '#4cd964'); }
   });
+  ICON_DRAW.guardar = function(R) {      // disquete
+    R(2, 2, 18, 20, '#2f6fd0'); R(20, 5, 2, 17, '#2f6fd0'); R(2, 2, 2, 20, '#6fa3ee'); R(7, 2, 10, 7, '#c7d0d9'); R(13, 3, 3, 5, '#24242c');
+    R(5, 12, 14, 10, '#ffffff'); R(7, 14, 10, 1, '#8d99a6'); R(7, 17, 10, 1, '#8d99a6'); R(5, 20, 14, 2, '#d61f2c');
+  };
   const NEWS = [
+    { id: '2026-12-29b', date: '29 de diciembre de 2026', title: 'Sigue donde te quedaste', items: [
+      { icon: 'guardar', name: 'Partida guardada', text: 'Al llegar a la Sierra y a la Selva el juego <b>se guarda solo</b>. Vuelve con <b>CONTINUAR</b>. Si pierdes, se borra.' }
+    ] },
     { id: '2026-12-29', date: '29 de diciembre de 2026', title: 'Papas, corona y modo Luis', items: [
       { icon: 'papa', name: 'Ahora también hay papas', text: 'Tercera opción al empezar: cada papa <b>atraviesa hasta 3 enemigos</b> en fila.' },
       { icon: 'corona', name: 'King of Capibaras', text: 'Capi con corona y capa. Solo cambia el look, pero qué look. Se elige <b>antes de empezar</b>.' },
