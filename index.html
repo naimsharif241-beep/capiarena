@@ -122,6 +122,8 @@
   #btn-finta canvas { display: block; width: 90px; height: 90px; image-rendering: pixelated; pointer-events: none; }
   #btn-finta:active canvas { transform: translateY(3px); filter: brightness(1.35); }
 
+  @media (max-width: 640px) { #btn-finta { bottom: 130px; } }   /* que las barras de los jefes no lo tapen */
+
   /* ===== EVENT BANNER ===== */
   #event-banner {
     position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
@@ -377,7 +379,8 @@
     <button class="btn-arcade" id="btn-play">▶ JUGAR</button>
     <div class="controls-hint">
       🎮 <b>PC:</b> WASD / Flechas para mover • <b>Espacio</b> para la finta (esquive) • Disparo automático • P para pausa<br>
-      📱 <b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla • Botón <b>FINTA</b> para esquivar
+      📱 <b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla • Botón <b>FINTA</b> para esquivar<br>
+      ✨ <b>Contragolpe:</b> haz la finta justo cuando te llega el golpe y lo devuelves
     </div>
   </div>
 </div>
@@ -528,7 +531,8 @@
   <div class="panel">
     <div class="title-arcade" id="go-title">FIN DE PARTIDA</div>
     <div class="sub-arcade" id="go-stats"></div>
-    <button class="btn-arcade" id="btn-play-again">↻ JUGAR DE NUEVO</button>
+    <button class="btn-arcade" id="btn-play-again">↻ REVANCHA</button>
+    <button class="btn-arcade btn-blue" id="btn-change-mode">🎮 CAMBIAR MODO</button>
   </div>
 </div>
 
@@ -2454,6 +2458,9 @@
     };
 
     initCapiSkills();
+    resetLuis();
+    hudMode.textContent = M.ico + ' ' + M.name;
+    hudMode.style.borderColor = M.luis ? '#ff4757' : '#f5d76e';
     generateRegionProps(0);
     hudRegion.textContent = regionConfigs[0].emoji + ' ' + regionConfigs[0].name;
     hudFacet.textContent = facet === 'sandia' ? '🍉 SANDÍAS' : '🍊 MANDARINAS';
@@ -2472,7 +2479,7 @@
     return 1.00;
   }
   function gainXp(baseVal) {
-    const totalMult = getBaseXpMult() * (1 + player.upgrades.xpboost * 0.25);
+    const totalMult = getBaseXpMult() * (1 + player.upgrades.xpboost * 0.25) * M.xp * player.curse.xp;
     player.xpFrac += baseVal * totalMult;
     const whole = Math.floor(player.xpFrac);
     player.xpFrac -= whole;
@@ -2629,7 +2636,7 @@
     const minPassed = elapsed / 60;
     const baseProgress = 1 + minPassed * 0.35 + Math.pow(minPassed, 1.38) * 0.06 + (player.level - 1) * 0.15 + regionIndex * 0.35;
     const pnpToughness = isPnpUnit ? (1.05 + regionIndex * 0.05 + Math.min(0.2, minPassed * 0.025)) : 1.0;
-    return baseProgress * pnpToughness;
+    return baseProgress * pnpToughness * M.hp;
   }
 
   function getEnemyKbRes(baseRes) {
@@ -2706,11 +2713,11 @@
     resetMotionForMenu();
     const def = BOSS_DUOS[bossDuoIdx][bossSubStep];
     const bossRank = bossDuoIdx * 2 + bossSubStep;
-    const bossHp = Math.round(def.hp * (1 + (player.level - 1) * 0.08));
+    const bossHp = Math.round(def.hp * M.bhp * (1 + (player.level - 1) * 0.08));
     boss = {
       id: def.id, name: def.name, sub: def.sub, color: def.color, rank: bossRank,
       x: player.x, y: player.y - 235, r: 34,
-      hp: bossHp, maxHp: bossHp, spd: def.spd, dmg: def.dmg,
+      hp: bossHp, maxHp: bossHp, spd: def.spd * M.bspd, patN: 0, luisCd: 3.5, hidden: 0, dmg: def.dmg,
       phase: 1, patCd: 6, patTimer: 0, glide: 0, tired: 0, lead: false,
       atkCd: 1.05, specCd: 2.6, sigCd: 5, dashTimer: 0, dashVx: 0, dashVy: 0,
       chargeWarn: 0, chargeAng: 0,
@@ -2769,7 +2776,7 @@
     enemyBullets = [];
     chickens = [];
     lightningZones = [];
-    hazards = []; arena = null;
+    hazards = []; arena = null; duel = null; combis = [];
     boss = null;
     bossBarWrap.style.display = 'none';
     syncBgm(false);
@@ -2799,7 +2806,8 @@
         goTitle.textContent = '🏆 ¡CAMPEÓN DEL PERÚ!';
         goStats.innerHTML = '¡Derrotaste a los 6 jefes en la Costa, Sierra y Selva!<br><br>' +
           '⏱ Tiempo: <b>' + formatTime(elapsed) + '</b> • ⭐ Nivel: <b>' + player.level + '</b><br>' +
-          '💰 Soles: <b>S/ ' + soles + '</b> • 🏅 Puntaje: <b>' + score + '</b>';
+          '💰 Soles: <b>S/ ' + soles + '</b> • 🏅 Puntaje: <b>' + score + '</b><br>🎮 Modo: <b>' + M.name + '</b>' + (M.luis ? '<br>💀 <b>¡Le ganaste al modo Luis! Ya puedes postular a la presidencia.</b>' : '');
+        saveWin(modeId);
         screenGameOver.classList.add('show');
       }
     }
@@ -2935,6 +2943,7 @@
       prices[it.id] = Math.round(it.price * mult);
     });
     tiaShop = { x: sx, y: sy, timer: 35, items: items, prices: prices, bought: {} };
+    if (M.luis) rollLuisDeals(tiaShop);
     spawnEscort(tiaShop);
     showBanner('🛒 ¡LLEGÓ LA TÍA VENENO!', 'Rompe su escolta policial y acércate a la carretilla para comprar', 3.4, '#ff9ff3');
   }
@@ -2965,14 +2974,16 @@
     gameState = 'shop';
     hideAllScreens();
     shopSoles.textContent = 'TUS SOLES: S/ ' + soles;
-    shopQuote.textContent = '"' + regionConfigs[regionIndex].shopQuote + '"';
+    shopQuote.textContent = M.luis ? '"¡Una sola cosa por cabeza, caserito, que hay cola! Y si te cae mal, no hay devolución."' : '"' + regionConfigs[regionIndex].shopQuote + '"';
     shopGrid.innerHTML = '';
     tiaShop.items.forEach(function(item) {
       const isBought = !!tiaShop.bought[item.id];
       const currentPrice = getShopItemPrice(item);
-      const canBuy = !isBought && soles >= currentPrice;
+      const deal = tiaShop.deals && tiaShop.deals[item.id], soldOut = !!deal && !isBought && Object.keys(tiaShop.bought).length > 0;
+      const canBuy = !isBought && !soldOut && soles >= currentPrice;
       const card = buildCard('card-shop' + (canBuy ? '' : ' cant-afford'), icon(item.id), item.name,
-        isBought ? '✔ COMPRADO' : 'S/ ' + currentPrice, item.desc, statTag(item.id));
+        isBought ? '✔ COMPRADO' : (soldOut ? 'SOLO UNA' : 'S/ ' + currentPrice), deal ? dealHtml(item, deal) : item.desc,
+        deal ? '<div class="card-stat">' + (deal.k > 1 ? '🔥 DOBLE PORCIÓN: EL DOBLE DE EFECTO' : '🤏 MEDIA PORCIÓN: LA MITAD DE EFECTO') + '</div>' : statTag(item.id));
       if (canBuy) {
         card.addEventListener('click', function() { buyShopItem(item); });
       }
@@ -2983,13 +2994,15 @@
 
   function buyShopItem(item) {
     const currentPrice = getShopItemPrice(item);
-    if (soles < currentPrice || tiaShop.bought[item.id]) return;
+    const deal = tiaShop.deals && tiaShop.deals[item.id];
+    if (soles < currentPrice || tiaShop.bought[item.id] || (deal && Object.keys(tiaShop.bought).length)) return;
     soles -= currentPrice;
     shopPurchases++;
     tiaShop.bought[item.id] = true;
     sfxCoin();
     const b = player.buffs;
-    if (item.id === 'aji') b.burn = true;
+    if (deal) applyLuisDish(item.id, deal);
+    else if (item.id === 'aji') b.burn = true;
     else if (item.id === 'salchipapa') { player.maxHp += 40; healPlayer(Math.round(player.maxHp*0.75)); b.shields += 4; }
     else if (item.id === 'chicha') { b.fireBonus += 0.35; b.spdBonus = Math.min(0.8, b.spdBonus + 0.20); }
     else if (item.id === 'anticucho') b.crit = Math.min(0.8, b.crit + 0.35);
@@ -3044,7 +3057,8 @@
   }
 
   // ===== DAMAGE HELPERS =====
-  function damagePlayer(amount) {
+  function damagePlayer(amount, src) {
+    if (player.parryT > 0 && src && doParry(src)) return true;
     if (player.invuln > 0) return;
     if (Math.random() < (player.upgrades.viveza || 0) * 0.08) {
       player.invuln = 0.6;
@@ -3058,6 +3072,7 @@
       addParticles(player.x, player.y, '#ffeaa7', 10, 120);
       return;
     }
+    amount = Math.max(1, Math.round(amount * (M.dmg + (M.ramp || 0) * regionIndex) * player.curse.hurt * (player.held > 0 ? 0.6 : 1)));
     player.hp -= amount;
     player.invuln = 0.6;
     shakeTime = 0.2; shakeMag = 6;
@@ -3073,12 +3088,12 @@
     }
     if (player.hp <= 0) {
       if (player.buffs.revive) {
-        player.buffs.revive = false;
+        player.buffs.revive = Math.max(0, Number(player.buffs.revive) - 1);
         player.antiHeal = 0;
-        player.hp = player.maxHp;
+        player.hp = Math.round(player.maxHp * (player.buffs.reviveHp || 1));
         player.invuln = 2.0;
         addParticles(player.x, player.y, '#ffd32a', 26, 220);
-        showBanner('🥣 ¡CALDO LEVANTA-MUERTOS!', '¡Capi revive con toda la vida!', 3.0, '#ffd32a');
+        showBanner('🥣 ¡CALDO LEVANTA-MUERTOS!', player.buffs.reviveHp < 1 ? '¡Capi revive con media vida!' : '¡Capi revive con toda la vida!', 3.0, '#ffd32a');
         enemies.forEach(function(e) {
           const d = Math.hypot(e.x - player.x, e.y - player.y);
           if (d < 220) { e.x += ((e.x - player.x)/(d||1))*140; e.y += ((e.y - player.y)/(d||1))*140; }
@@ -3091,14 +3106,14 @@
         goTitle.textContent = '💀 ¡CAPI CAYÓ!';
         goStats.innerHTML = 'Región alcanzada: <b>' + regionConfigs[regionIndex].emoji + ' ' + regionConfigs[regionIndex].name + '</b><br>' +
           '⏱ Tiempo: <b>' + formatTime(elapsed) + '</b> • ⭐ Nivel: <b>' + player.level + '</b><br>' +
-          '💰 Soles: <b>S/ ' + soles + '</b> • 🏅 Puntaje: <b>' + score + '</b>';
+          '💰 Soles: <b>S/ ' + soles + '</b> • 🏅 Puntaje: <b>' + score + '</b>' + deathNote();
         screenGameOver.classList.add('show');
       }
     }
   }
 
   function damageEnemy(target, dmg, isBoss, kbX, kbY) {
-    let finalDmg = dmg * (1 + player.buffs.dmgBonus) * (player.susyDmgTimer > 0 ? 1.85 : 1);
+    let finalDmg = dmg * player.curse.dmg * (1 + player.buffs.dmgBonus) * (player.susyDmgTimer > 0 ? 1.85 : 1);
     let isCrit = false;
     if (player.feTimer > 0 || (player.buffs.crit > 0 && Math.random() < player.buffs.crit)) {
       finalDmg *= 2.2; isCrit = true;
@@ -3179,7 +3194,7 @@
 
   function spawnMiniBoss(idx) {
     const def = MINIBOSS_DEFS[idx];
-    const hpScale = 1 + regionIndex * 0.75 + (player.level - 1) * 0.14;
+    const hpScale = (1 + regionIndex * 0.75 + (player.level - 1) * 0.14) * M.bhp;
     if (def.id === 'laura') {
       const a = Math.random() * Math.PI * 2;
       lauraDoor = { x: player.x + Math.cos(a) * 210, y: player.y + Math.sin(a) * 190, timer: 2.2, hpScale: hpScale };
@@ -3192,7 +3207,7 @@
       id: def.id, name: def.name, col: def.col,
       x: player.x + Math.cos(a) * 260, y: player.y + Math.sin(a) * 220, r: 24,
       hp: Math.round(def.hp * hpScale), maxHp: Math.round(def.hp * hpScale),
-      spd: def.spd, dmg: def.dmg + regionIndex * 4,
+      spd: def.spd * M.bspd, dmg: def.dmg + regionIndex * 4,
       atkCd: 1.5, specCd: 2.8, hitFlash: 0, burn: 0, orbCd: 0, stunTimer: 0
     };
     showBanner(def.banner, def.sub, 3.2, def.col);
@@ -3243,6 +3258,7 @@
   function update(dt) {
     if (gameState === 'playing' && miniPanels.length) { showMiniPanel(miniPanels.shift()); return; }
     tickMusic(dt);
+    if (hitStop > 0) { hitStop -= dt; dt *= 0.12; }       // golpe de efecto del contragolpe
 
     if (bannerTimer > 0) {
       bannerTimer -= dt;
@@ -3277,6 +3293,7 @@
       shockwaves[i].life -= dt;
       if (shockwaves[i].life <= 0) shockwaves.splice(i, 1);
     }
+    if (duel) { updateDuel(dt); updateHUD(); return; }
 
     // 1. Player Movement
     let mx = 0, my = 0;
@@ -3289,12 +3306,14 @@
     }
     const mLen = Math.hypot(mx, my);
     if (mLen > 1) { mx /= mLen; my /= mLen; }
+    if (player.held > 0) { mx = my = 0; player.held -= dt; if (player.held <= 0) freeCapi('¡YA PASÓ!'); }
 
     let inMud = false;
     mudPuddles.forEach(function(m) {
       if (Math.hypot(player.x - m.x, player.y - m.y) < m.r) inMud = true;
     });
     let spdMult = (1 + player.upgrades.speed * 0.14 + player.buffs.spdBonus);
+    spdMult *= player.curse.spd;
     if (player.feTimer > 0) spdMult *= 1.35;
     if (coimeador) spdMult *= 0.55;
     if (player.slowTimer > 0 && !player.buffs.windImmune) spdMult *= 0.65;
@@ -3341,7 +3360,7 @@
       if (target) {
         const isMelon = player.facet === 'sandia';
         const baseCd = isMelon ? 0.94 : 0.36;
-        const rateMult = 1 + player.upgrades.firerate * 0.20 + player.buffs.fireBonus;
+        const rateMult = (1 + player.upgrades.firerate * 0.20 + player.buffs.fireBonus) * player.curse.rate;
         player.fireCd = Math.max(isMelon ? 0.26 : 0.10, baseCd / rateMult);
 
         const baseDmg = (isMelon ? 42 : 13) * (1 + player.upgrades.damage * 0.28);
@@ -3465,10 +3484,10 @@
         addParticles(b.x, b.y, '#ff7f11', 20, 180);
         playTone(95, 0.2, 'sawtooth', 0.08, 40);
         enemies.forEach(function(e) {
-          if (Math.hypot(e.x - b.x, e.y - b.y) < b.r) damageEnemy(e, 110, false);
+          if (Math.hypot(e.x - b.x, e.y - b.y) < b.r) damageEnemy(e, 110 * (player.buffs.bombMul || 1), false);
         });
-        if (boss && Math.hypot(boss.x - b.x, boss.y - b.y) < b.r + boss.r) damageEnemy(boss, 140, true);
-        if (miniBoss && Math.hypot(miniBoss.x - b.x, miniBoss.y - b.y) < b.r + miniBoss.r) damageEnemy(miniBoss, 140, true);
+        if (boss && Math.hypot(boss.x - b.x, boss.y - b.y) < b.r + boss.r) damageEnemy(boss, 140 * (player.buffs.bombMul || 1), true);
+        if (miniBoss && Math.hypot(miniBoss.x - b.x, miniBoss.y - b.y) < b.r + miniBoss.r) damageEnemy(miniBoss, 140 * (player.buffs.bombMul || 1), true);
         bombs.splice(i, 1);
       }
     }
@@ -3656,7 +3675,7 @@
           id: def.id, name: def.name, col: def.col,
           x: lauraDoor.x, y: lauraDoor.y, r: 26,
           hp: Math.round(def.hp * sc), maxHp: Math.round(def.hp * sc),
-          spd: def.spd, dmg: def.dmg + regionIndex * 4,
+          spd: def.spd * M.bspd, dmg: def.dmg + regionIndex * 4,
           atkCd: 1.2, specCd: 3.0, hitFlash: 0, burn: 0, orbCd: 0, stunTimer: 0
         };
         addParticles(lauraDoor.x, lauraDoor.y, '#ffd32a', 22, 180);
@@ -3688,7 +3707,7 @@
     if (miniBoss) {
       if (miniBoss.hitFlash > 0) miniBoss.hitFlash -= dt;
       if (miniBoss.orbCd > 0) miniBoss.orbCd -= dt;
-      if (miniBoss.burn > 0) { miniBoss.burn -= dt; miniBoss.hp -= 26 * dt; }
+      if (miniBoss.burn > 0) { miniBoss.burn -= dt; miniBoss.hp -= 26 * dt * (player.buffs.burnMul || 1); }
       if (miniBoss.stunTimer > 0) {
         miniBoss.stunTimer -= dt;
       } else {
@@ -3703,8 +3722,9 @@
           miniBoss.y += (dy / d) * miniBoss.spd * slow * dt;
         }
         if (d < miniBoss.r + player.r) damagePlayer(miniBoss.dmg);
-        miniBoss.atkCd -= dt;
-        miniBoss.specCd -= dt;
+        miniBoss.atkCd -= dt * M.rate;
+        miniBoss.specCd -= dt * M.rate;
+        if (M.luis) updateMiniLuis(dt);
         if (miniBoss.atkCd <= 0) {
           miniBoss.atkCd = 2.3;
           if (miniBoss.id === 'beba') {
@@ -3804,7 +3824,7 @@
       if (Math.hypot(player.x - tiaShop.x, player.y - tiaShop.y) > 70) tiaShop.touched = false;
       if (tiaShop.timer <= 0) tiaShop = null;
     }
-    if (!boss) eventTimer -= dt;      // el jefe ya trae sus propios patrones
+    if (!boss && !(player.held > 0)) eventTimer -= dt;      // el jefe ya trae sus propios patrones
     if (eventTimer <= 0) {
       eventTimer = 26 + Math.random() * 10;
       triggerRegionalEvent();
@@ -3813,10 +3833,10 @@
     // 9. Update Combis, Hail, Mud & Floor Lightning Zones
     for (let i = combis.length - 1; i >= 0; i--) {
       const c = combis[i];
-      if (c.warn > 0) { c.warn -= dt; continue; }
+      if (c.warn > 0) { c.warn -= dt; if (c.warn <= 0 && c.luis) c.x = player.x - c.dir * (W * 0.55 + (c.half || 48)); continue; }
       c.x += c.dir * c.spd * dt;
       c.life -= dt;
-      if (Math.abs(player.x - c.x) < 48 && Math.abs(player.y - c.y) < 28) damagePlayer(22);
+      if (Math.abs(player.x - c.x) < (c.half || 48) && Math.abs(player.y - c.y) < (c.hh || 28)) damagePlayer(c.dmg || 22);
       enemies.forEach(function(e) {
         if (Math.abs(e.x - c.x) < 48 && Math.abs(e.y - c.y) < 28) damageEnemy(e, 90, false);
       });
@@ -3846,8 +3866,10 @@
           addParticles(lz.x, lz.y, lz.kind ? '#00d2d3' : '#38b6ff', 10, 145);
           addParticles(lz.x, lz.y, lz.kind ? '#fff200' : '#c9f4ff', 7, 115);
           shakeTime = Math.max(shakeTime, 0.12); shakeMag = 4;
+          if (lz.kind === 'coctel') mudPuddles.push({ x: lz.x, y: lz.y, r: 34, life: 3 });     // piso pegajoso
           if (Math.hypot(player.x - lz.x, player.y - lz.y) < lz.r + player.r * 0.55) {
             damagePlayer(lz.dmg);
+              if (gameState !== 'playing') return;
               if (lz.kind === 'quar') { player.slowTimer = 2.5; addFloatText(player.x, player.y - 44, '🚧 ¡EN CUARENTENA!', '#ffe066', 14); }
           }
         }
@@ -3933,7 +3955,7 @@
       const e = enemies[i];
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.orbCd > 0) e.orbCd -= dt;
-      if (e.burn > 0) { e.burn -= dt; e.hp -= 22 * dt; }
+      if (e.burn > 0) { e.burn -= dt; e.hp -= 22 * dt * (player.buffs.burnMul || 1); }
 
       if (e.hp <= 0) {
         score += 10;
@@ -3975,7 +3997,7 @@
       }
       const dx = tgt.x - e.x, dy = tgt.y - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      let eSpd = e.spd * (player.ampayTimer > 0 ? 1.55 : 1) * (e.hype > 0 ? 1.4 : 1);
+      let eSpd = e.spd * M.spd * (player.ampayTimer > 0 ? 1.55 : 1) * (e.hype > 0 ? 1.4 : 1);
       mudPuddles.forEach(function(m) {
         if (Math.hypot(e.x - m.x, e.y - m.y) < m.r) eSpd *= 0.55;
       });
@@ -4033,7 +4055,7 @@
       }
 
       if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) {
-        damagePlayer(e.dmg);
+        damagePlayer(e.dmg, e.charging > 0 ? { enemy: e } : null);
       }
     }
 
@@ -4060,14 +4082,15 @@
     if (boss) {
       if (boss.hitFlash > 0) boss.hitFlash -= dt;
       if (boss.orbCd > 0) boss.orbCd -= dt;
-      if (boss.burn > 0) { boss.burn -= dt; boss.hp -= 30 * dt; }
+      if (boss.burn > 0) { boss.burn -= dt; boss.hp -= 30 * dt * (player.buffs.burnMul || 1); }
 
       const dx = player.x - boss.x, dy = player.y - boss.y;
       const d = Math.hypot(dx, dy) || 1;
       // Un disparo apunta a Capi y el siguiente a donde va a estar: correr en línea recta ya no basta
       const lead = boss.lead ? Math.min(0.9, d / 330) : 0;
       const baseA = Math.atan2(dy + player.vy * lead, dx + player.vx * lead);
-      const bossBusy = updateBossPattern(dt);
+      const bossBusy = updateBossPattern(dt) || updateBossHidden(dt);
+      if (duel) return;
       const bossRank = boss.rank || 0;
 
       if (bossBusy) {
@@ -4105,7 +4128,7 @@
       const minBossDist = player.r + boss.r;
       if (hitD < minBossDist) {
         const wasInvuln = player.invuln > 0;
-        if (!(boss.glide > 0 || boss.tired > 0)) damagePlayer(boss.dashTimer > 0 ? Math.round(boss.dmg * 1.25) : boss.dmg);
+        if (!(boss.glide > 0 || boss.tired > 0 || boss.hidden > 0)) damagePlayer(boss.dashTimer > 0 ? Math.round(boss.dmg * 1.25) : boss.dmg, boss.dashTimer > 0 ? { boss: true } : null);
         let nx, ny;
         if (hitD > 0.01) {
           nx = hitDx / hitD; ny = hitDy / hitD;
@@ -4151,7 +4174,7 @@
       }
 
       // Primary Boss Attack (faster & satirical)
-      if (!bossBusy) boss.atkCd -= dt;
+      if (!bossBusy) boss.atkCd -= dt * M.rate;
       if (boss.atkCd <= 0 && boss.chargeWarn <= 0) {
         boss.atkCd = Math.max(1.15, 1.6 - bossRank * 0.08) * (boss.phase === 2 ? 0.9 : 1);
         boss.lead = !boss.lead;
@@ -4205,7 +4228,7 @@
       }
 
       // Extra signature satirical special attack for each boss
-      if (!bossBusy) boss.specCd -= dt;
+      if (!bossBusy) boss.specCd -= dt * M.rate;
       if (boss.specCd <= 0 && boss.chargeWarn <= 0) {
         boss.specCd = Math.max(2.6, 3.8 - bossRank * 0.22);
         if (boss.id === 'keiko') {
@@ -4280,7 +4303,7 @@
       }
 
       // Tercer ataque: sátira propia de cada jefe
-      if (!bossBusy) boss.sigCd -= dt;
+      if (!bossBusy) boss.sigCd -= dt * M.rate;
       if (boss.sigCd <= 0 && boss.chargeWarn <= 0 && boss.dashTimer <= 0) {
         boss.sigCd = Math.max(6, 8 - bossRank * 0.3);
         boss.atkCd = Math.max(boss.atkCd, 1.0);
@@ -4313,6 +4336,11 @@
         }
       }
 
+      if (M.luis && !bossBusy) {
+        boss.luisCd -= dt;
+        if (boss.luisCd <= 0 && boss.patCd > 3 && boss.chargeWarn <= 0 && boss.dashTimer <= 0) { boss.luisCd = boss.id === 'alberto' ? 11 : 7.5; boss.atkCd = Math.max(boss.atkCd, 1.1); boss.specCd = Math.max(boss.specCd, 1.6); bossLuisSkill(); }
+      }
+
       if (boss.hp <= 0) {
         onBossDefeated();
         return;
@@ -4320,16 +4348,17 @@
     }
 
     updateArena();
-    updateHazards(dt);
+    updateHazards(dt * M.pat);
+    updateLuis(dt);
     updateGas(dt);
     if (gameState !== 'playing') return;
 
     // 14. Update Castillo Chickens & Enemy Bullets
     for (let i = chickens.length - 1; i >= 0; i--) {
       const c = chickens[i];
-      c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt;
-      if (Math.hypot(player.x - c.x, player.y - c.y) < player.r + 14) {
-        damagePlayer(c.dmg || 22); chickens.splice(i, 1); continue;
+      c.x += c.vx * dt * M.shot; c.y += c.vy * dt * M.shot; c.life -= dt;
+      if (Math.hypot(player.x - c.x, player.y - c.y) < player.r + 14 + parryReach()) {
+        damagePlayer(c.dmg || 22, { bullet: c }); chickens.splice(i, 1); continue;
       }
       if (c.life <= 0) chickens.splice(i, 1);
     }
@@ -4351,9 +4380,16 @@
           b.x = b.ox + Math.cos(b.a) * b.rad; b.y = b.oy + Math.sin(b.a) * b.rad;
         }
       }
-      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
-      if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r) {
-        damagePlayer(b.dmg);
+      if (b.careo > 0) { b.careo -= dt; if (b.careo <= 0) { b.vx *= 190; b.vy *= 190; } }
+      b.x += b.vx * dt * M.shot; b.y += b.vy * dt * M.shot; b.life -= dt;
+      if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r + parryReach()) {
+        const dodged = b.kind === 'marroca' ? player.dodgeT > 0 || luisT.calm > 0 : player.invuln > 0;            // en plena finta tampoco te caen los efectos
+        if (damagePlayer(b.dmg, { bullet: b }) || dodged) { enemyBullets.splice(i, 1); continue; }
+        if (gameState !== 'playing') return;
+        if (b.kind === 'marroca') {
+          if (laneDanger()) addFloatText(player.x, player.y - 40, '¡TE ZAFASTE!', '#4cd964', 14);
+          else { player.held = 2.4; playTone(180, 0.2, 'square', 0.08, 90); }
+        }
         if (b.kind === 'cone' || b.kind === 'spit') player.slowTimer = 2.0;
         if (b.kind === 'papeleta' && soles > 0) {
           const fine = Math.min(soles, 3 + regionIndex * 3);
@@ -4447,7 +4483,7 @@
     xpFill.style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
     xpText.textContent = 'XP ' + player.xp + '/' + player.xpNext;
 
-    if (boss) {
+    if (boss && !duel) {               // en el cuadro la barra taparía el texto
       bossBarWrap.style.display = 'block';
       bossBarName.textContent = boss.name + ' (' + Math.max(0, Math.ceil(boss.hp)) + ' HP)';
       bossBarFill.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
@@ -4502,7 +4538,8 @@
       const aCol = ally.who === 'miku' ? '#00d2d3' : '#ff4757';
       addPill(ally.active ? '🎤 ' + aLabel + ': ' + Math.ceil(ally.timer) + 's' : '🎤 ' + aLabel + ' EN: ' + Math.ceil(ally.cd) + 's', aCol);
     }
-    if (player.buffs.revive) addPill('🥣 CALDO LISTO', '#2ecc71');
+    if (player.buffs.revive) addPill('🥣 CALDO LISTO' + (player.buffs.revive > 1 ? ' x2' : ''), '#2ecc71');
+    if (player.curse.list.length) addPill('☠️ TE CAYÓ MAL: −' + player.curse.list.filter(function(c, i, a) { return a.indexOf(c) === i; }).join(', −'), '#ff6b6b');
     if (player.ampayTimer > 0) addPill('📸 ¡AMPAY! ' + player.ampayTimer.toFixed(1) + 's', '#ff4fa3');
     if (player.feTimer > 0) addPill('🙏 ¡LA FE! ' + player.feTimer.toFixed(1) + 's', '#ffd32a');
     if (player.susyDmgTimer > 0) addPill('💋 DIETA 13: DAÑO x1.85 (' + Math.ceil(player.susyDmgTimer) + 's)', '#ff4fa3');
@@ -4758,6 +4795,7 @@
       ctx.beginPath(); ctx.arc(hz.x, hz.y, hz.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
     });
     lightningZones.forEach(function(lz) {
+      if (lz.kind === 'coctel' || lz.kind === 'flash' || lz.kind === 'emerge') { drawLuisZone(lz); return; }
       if (lz.kind) {
         const prog = lz.struck ? 1 : 1 - Math.max(0, lz.warn / lz.maxWarn);
         ctx.save();
@@ -4804,6 +4842,7 @@
       }
     });
     drawArena();
+    drawLuisHazards();
     drawGas();
     drawCapiCombis();
     if (boss && boss.chargeWarn > 0) {
@@ -4823,16 +4862,17 @@
       ctx.restore();
     }
     combis.forEach(function(c) {
+      if (c.warn > 0 && c.luis) { drawLane(c); return; }
       if (c.warn > 0) {
         ctx.fillStyle = 'rgba(255, 71, 87, 0.32)';
         ctx.fillRect(camX - W, c.y - 26, W * 2, 52);
         ctx.fillStyle = '#ffd32a'; ctx.font = 'bold 14px "Press Start 2P", monospace'; ctx.textAlign = 'center';
         ctx.fillText('⚠️ ¡COMBI EN HORA PUNTA! ⚠️', camX, c.y + 5);
       } else {
-        const cimg = WORLD.combi[Math.floor(elapsed * 10) % 2];
-        ctx.fillStyle = 'rgba(0,0,0,0.3)'; pixelOval(c.x, c.y + 24, 42, 6);
+        const cimg = c.tren ? LUIS_SPR.tren : WORLD.combi[Math.floor(elapsed * 10) % 2];
+        ctx.fillStyle = 'rgba(0,0,0,0.3)'; pixelOval(c.x, c.y + 24, c.half ? c.half - 8 : 42, 6);
         ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y));
-        if (c.vx < 0) ctx.scale(-1, 1);
+        if (c.dir < 0) ctx.scale(-1, 1);
         ctx.drawImage(cimg, -cimg.width / 2, 28 - cimg.height);
         ctx.restore();
       }
@@ -5016,6 +5056,7 @@
         ctx.beginPath(); ctx.arc(boss.x, boss.y, Math.max(24, r2 - 26), 0, Math.PI*2); ctx.stroke();
       }
       ctx.save();
+      if (boss.hidden > 0) ctx.globalAlpha = 0.18;
       if (boss.hitFlash > 0 || (boss.chargeWarn > 0 && Math.floor(elapsed * 24) % 2 === 0)) ctx.filter = 'brightness(2.0)';
       const bxOff = boss.chargeWarn > 0 ? (Math.random() - 0.5) * 5 : 0;
       ctx.drawImage(bspr, Math.round(boss.x - bspr.width/2 + bxOff), Math.round(boss.y - bspr.height/2));
@@ -5078,6 +5119,7 @@
     if (player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0) ctx.globalAlpha = 0.45;
     ctx.drawImage(cf, Math.round(-cf.width/2), Math.round(18 - cf.height));
     ctx.restore();
+    drawHeld();
     if (player.antiHeal > 0) {
       ctx.strokeStyle = '#00d2d3'; ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
@@ -5263,15 +5305,16 @@
     }
   }
 
-  document.getElementById('btn-play').addEventListener('click', openFacetScreen);
+  document.getElementById('btn-play').addEventListener('click', openModeScreen);
   document.getElementById('btn-facet-mandarina').addEventListener('click', function() { startGame('mandarina'); });
   document.getElementById('btn-facet-sandia').addEventListener('click', function() { startGame('sandia'); });
   document.getElementById('btn-boss-fight').addEventListener('click', function() { ensureAudio(); retryFailedBgm(); hideAllScreens(); gameState = 'playing'; syncBgm(true); });
   document.getElementById('btn-pick-miku').addEventListener('click', function() { chooseAlly('miku'); });
   document.getElementById('btn-pick-teto').addEventListener('click', function() { chooseAlly('teto'); });
   document.getElementById('btn-resume').addEventListener('click', togglePause);
-  document.getElementById('btn-restart-pause').addEventListener('click', openFacetScreen);
-  document.getElementById('btn-play-again').addEventListener('click', openFacetScreen);
+  document.getElementById('btn-restart-pause').addEventListener('click', openModeScreen);
+  document.getElementById('btn-play-again').addEventListener('click', openFacetScreen);     // revancha en el mismo modo
+  document.getElementById('btn-change-mode').addEventListener('click', openModeScreen);
   btnPause.addEventListener('click', togglePause);
 
   btnMusic.addEventListener('click', function() {
@@ -5492,6 +5535,7 @@
   }
   function pickPnpSkill(e, dist) {
     const min = elapsed / 60, opts = [];
+    if (M.luis && e.kind !== 'transito' && elapsed > 25 && player.grabCd <= 0 && !(player.held > 0) && dist > 70 && dist < 250) { player.grabCd = 11; return 'grab'; }
     if (e.kind === 'transito') {
       if (dist < 290 && dist > 90) opts.push('papeleta');
     } else if (e.kind === 'serenazgo') {
@@ -5514,21 +5558,22 @@
     } else if (e.lunge > 0) {
       e.lunge -= dt;
       e.x += Math.cos(e.skAng) * 480 * dt; e.y += Math.sin(e.skAng) * 480 * dt;
-      if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) damagePlayer(Math.round(e.dmg * 1.4));
+      if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r + parryReach()) { if (damagePlayer(Math.round(e.dmg * 1.4), { enemy: e })) return true; }
       if (e.lunge <= 0 && e.combo > 0) {
         e.combo--; e.wind = e.windMax = 0.45; e.skAng = Math.atan2(dy, dx);
       }
       return true;
     } else {
-      e.skillCd -= dt * (e.hype > 0 ? 1.8 : 1);
+      e.skillCd -= dt * M.rate * (e.hype > 0 ? 1.8 : 1);
       if (e.skillCd > 0 || pnpWinding >= Math.min(6, 2 + regionIndex + Math.floor(elapsed / 150))) return false;
       const sk = pickPnpSkill(e, dist);
       if (!sk) { e.skillCd = 0.3; return false; }
       e.skill = sk; pnpWinding++;
       e.skAng = Math.atan2(dy, dx); e.aimX = tgt.x; e.aimY = tgt.y;
-      e.wind = e.windMax = { varazo: 0.5, gas: 0.5, perdigones: 0.7, papeleta: 0.5, pito: 0.6 }[sk];
+      e.wind = e.windMax = { varazo: 0.5, gas: 0.5, perdigones: 0.7, papeleta: 0.5, pito: 0.6, grab: 0.8 }[sk];
       e.combo = sk === 'varazo' ? (e.kind === 'pnp_selva' ? 1 : 0) + (e.rank === 2 ? 1 : 0) : 0;
-      if (sk === 'gas') addFloatText(e.x, e.y - 44, '¡LACRIMÓGENA!', '#dfe6e9', 12);
+      if (sk === 'grab') addFloatText(e.x, e.y - 44, '🚔 ¡CONTRA LA PARED!', '#74b9ff', 15);
+      else if (sk === 'gas') addFloatText(e.x, e.y - 44, '¡LACRIMÓGENA!', '#dfe6e9', 12);
       else if (sk === 'papeleta') addFloatText(e.x, e.y - 44, '¡PAPELETA!', '#8ef02a', 12);
       else if (sk === 'pito') addFloatText(e.x, e.y - 44, '¡REFUERZOS!', '#f2c12e', 12);
       else if (Math.random() < 0.35) addFloatText(e.x, e.y - 44, PNP_YELL[Math.floor(Math.random() * PNP_YELL.length)], '#ff9f9f', 12);
@@ -5546,6 +5591,7 @@
     };
     if (e.skill === 'varazo') { e.lunge = 0.3; playTone(240, 0.08, 'square', 0.04, 120); }
     else if (e.skill === 'perdigones') { fan('perdigon', 3 + e.rank, 0.2, 330, 6, e.dmg * 0.9); playTone(120, 0.1, 'sawtooth', 0.05, 60); }
+    else if (e.skill === 'grab') { fan('marroca', 1, 0, 300, 10, e.dmg * 0.4); playTone(700, 0.1, 'square', 0.05, 300); }
     else if (e.skill === 'papeleta') fan('papeleta', 1 + (elapsed > 90 ? 2 : 0) + e.rank, 0.3, 230, 9, e.dmg * 0.8);
     else if (e.skill === 'gas') gasClouds.push({ x: e.aimX, y: e.aimY, fx: e.x, fy: e.y, r: 54, warn: 0.85, life: 3.4, dmg: Math.round(e.dmg * 0.6) });
     else if (e.skill === 'pito') {
@@ -5601,8 +5647,8 @@
       ctx.rotate(e.skAng);
       ctx.fillStyle = 'rgba(255, 71, 87, 0.22)'; ctx.fillRect(0, -16, 150, 32);
       ctx.fillStyle = 'rgba(255, 71, 87, 0.42)'; ctx.fillRect(0, -16, 150 * p, 32);
-    } else if (e.skill === 'perdigones' || e.skill === 'papeleta') {
-      ctx.strokeStyle = e.skill === 'papeleta' ? '#8ef02a' : '#ff4757'; ctx.lineWidth = 1 + p * 2;
+    } else if (e.skill === 'perdigones' || e.skill === 'papeleta' || e.skill === 'grab') {
+      ctx.strokeStyle = e.skill === 'grab' ? '#74b9ff' : e.skill === 'papeleta' ? '#8ef02a' : '#ff4757'; ctx.lineWidth = 1 + p * 2;
       ctx.setLineDash([6, 6]); ctx.rotate(e.skAng); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(210, 0); ctx.stroke();
     } else if (e.skill === 'pito') {
       ctx.strokeStyle = '#f2c12e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 18 + p * 16, 0, Math.PI * 2); ctx.stroke();
@@ -5629,7 +5675,7 @@
     dina:     { name: '⌚ ¡LA HORA DEL ROLEX!',   tip: 'Esquiva las agujas y cruza las ondas por el hueco', rage: '¡Mi waykicha me lo prestó!' }
   };
   function openArena() {
-    arena = { x: player.x, y: player.y, r: 400 };
+    arena = { x: player.x, y: player.y, r: ARENA_R, tr: ARENA_R, shut: 0 };
     hazards = []; gasClouds = []; combis = []; hailZones = []; chocoStampedes = []; mudPuddles = []; enemyBullets = [];
     windEvent.active = false;
     miniBoss = null; lauraDoor = null;      // si el minijefe tardó demasiado, cede la pista
@@ -5686,6 +5732,7 @@
     }
   }
   function startBossPattern() {
+    arena.r = arena.tr = ARENA_R; arena.shut = 0; mudPuddles = [];
     const p2 = boss.phase === 2, lead = 0.8, toP = Math.atan2(player.y - arena.y, player.x - arena.x);
     const sign = Math.random() < 0.5 ? 1 : -1, info = BOSS_PATTERNS[boss.id];
     let end = 0;
@@ -5744,8 +5791,8 @@
   }
   // Devuelve true mientras el jefe está ocupado (patrón o cansancio): no persigue ni dispara
   function updateBossPattern(dt) {
-    if (boss.phase === 1 && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5 && !(boss.patTimer > 0)) {
-      boss.phase = 2; boss.spd *= 1.12; boss.tired = 0; boss.patCd = 1.4;
+    if (boss.phase === 1 && !(boss.hidden > 0) && boss.hp > 0 && boss.hp <= boss.maxHp * 0.5 && !(boss.patTimer > 0)) {
+      boss.phase = 2; boss.spd *= 1.12; boss.tired = 0; boss.patCd = 1.4; boss.patN = 1;
       enemyBullets = []; chickens = [];
       shockwaves.push({ x: boss.x, y: boss.y, maxR: 260, col: '#ff4757', life: 0.5, maxLife: 0.5 });
       addParticles(boss.x, boss.y, '#ff4757', 26, 220);
@@ -5753,6 +5800,7 @@
       sfxFanfare();
     }
     if (boss.patTimer > 0) {
+      dt *= M.pat;
       boss.patTimer -= dt;
       if (boss.glide > 0) {
         boss.glide -= dt;
@@ -5768,7 +5816,10 @@
     if (boss.tired > 0) { boss.tired -= dt; return true; }
     if (boss.chargeWarn > 0 || boss.dashTimer > 0) return false;
     boss.patCd -= dt;
-    if (boss.patCd <= 0) { startBossPattern(); return true; }
+    if (boss.patCd <= 0) {                // un patrón de arena, luego un cuadro para esquivar, y así
+      if (boss.patN++ % 2) startDuel(); else startBossPattern();
+      return true;
+    }
     return false;
   }
   function drawElecBeam(h) {   // rayo eléctrico: halo azul y dos descargas que saltan
@@ -5802,7 +5853,7 @@
           ctx.fillStyle = h.elec ? 'rgba(31, 107, 255, ' + (0.25 + p * 0.3).toFixed(2) + ')' : red; ctx.fillRect(0, -h.w / 2, h.len, h.w);
           ctx.fillStyle = h.elec ? '#c9f4ff' : '#ffd32a';     // flechas: hacia dónde va a girar
           const s = h.spin > 0 ? 1 : -1;
-          for (let x = 90; x < h.len; x += 90) { ctx.beginPath(); ctx.moveTo(x - 9, s * (h.w / 2 + 4)); ctx.lineTo(x + 9, s * (h.w / 2 + 4)); ctx.lineTo(x, s * (h.w / 2 + 20)); ctx.fill(); }
+          if (h.spin) for (let x = 90; x < h.len; x += 90) { ctx.beginPath(); ctx.moveTo(x - 9, s * (h.w / 2 + 4)); ctx.lineTo(x + 9, s * (h.w / 2 + 4)); ctx.lineTo(x, s * (h.w / 2 + 20)); ctx.fill(); }
         }
         ctx.restore();
       } else if (h.type === 'ring') {
@@ -5886,10 +5937,11 @@
   function fintaCd(l) { return 3.4 - l * 0.6; }
   function initCapiSkills() {
     capiCombis = []; hazards = []; gasClouds = []; arena = null;
-    Object.assign(player, { vx: 0, vy: 0, mx: 1, my: 0, dashT: 0, dashCd: 0, dashHit: [], cerrosCd: 2, combiCd: 2, yapeoAcc: 0 });
+    Object.assign(player, { vx: 0, vy: 0, mx: 1, my: 0, dashT: 0, dashCd: 0, parryT: 0, dodgeT: 0, held: 0, grabCd: 6, curse: { dmg: 1, xp: 1, spd: 1, rate: 1, hurt: 1, list: [] }, dashHit: [], cerrosCd: 2, combiCd: 2, yapeoAcc: 0 });
   }
   function doFinta() {
-    if (gameState !== 'playing' || player.dashCd > 0) return;
+    if (mash() || gameState !== 'playing' || player.dashCd > 0 || (duel && duel.intro > 0)) return;
+    player.parryT = M.parry; player.dodgeT = 0.34;
     player.dashT = 0.2; player.dashCd = fintaCd(player.upgrades.finta || 0); player.dashHit = [];
     player.invuln = Math.max(player.invuln, 0.34);
     playTone(420, 0.12, 'triangle', 0.06, 900);
@@ -5901,6 +5953,8 @@
     if (Math.hypot(mx, my) > 0.1) { const m = Math.hypot(mx, my); player.mx = mx / m; player.my = my / m; }
     player.vx = mx * spd; player.vy = my * spd;
     if (player.dashCd > 0) player.dashCd -= dt;
+    if (player.parryT > 0) player.parryT -= dt;
+    if (player.dodgeT > 0) player.dodgeT -= dt;
     if (player.dashT > 0) {
       player.dashT -= dt;
       player.x += player.mx * 560 * dt; player.y += player.my * 560 * dt;
@@ -6017,6 +6071,566 @@
     });
   }
 
+  // ===== MODOS DE JUEGO =====
+  // ramp: daño extra por cada región superada. Todo se mide contra Normal (1 = como siempre). rate: qué tan seguido atacan; shot: velocidad de los
+  // proyectiles; pat: velocidad de los patrones de la arena; parry: segundos para devolver el golpe;
+  // duel / dspd: duración y velocidad de los momentos dentro del cuadro.
+  const MODES = {
+    facil:   { name: 'FÁCIL',   ico: '🛋️', tag: 'CON VARA',     cls: '',                desc: 'Tienes un tío en el ministerio: enemigos más flojos, menos daño y <b>más XP</b>.',
+      hp: 0.85, spd: 0.95, dmg: 0.7,  xp: 1.15, bhp: 0.85, bspd: 0.95, rate: 0.86, shot: 0.92, pat: 0.92, parry: 0.20, duel: 5, dspd: 0.85 },
+    normal:  { name: 'NORMAL',  ico: '🇵🇪', tag: 'A LO PERUANO', cls: 'card-orange',     desc: 'El Perú de todos los días: sin padrinos, pero con esquina.',
+      hp: 1,    spd: 1,    dmg: 1,    xp: 1,    bhp: 1,    bspd: 1,    rate: 1,    shot: 1,    pat: 1,    parry: 0.16, duel: 6, dspd: 1 },
+    dificil: { name: 'DIFÍCIL', ico: '🔥', tag: 'HORA PUNTA',   cls: 'card-watermelon', desc: 'Javier Prado a las 6 p. m.: todos pegan más, corren más y dan <b>menos XP</b>.',
+      hp: 1.06, spd: 1.04, dmg: 1.12, xp: 0.95, bhp: 1.08, bspd: 1.04, rate: 1.08, shot: 1.04, pat: 1.04, parry: 0.14, duel: 7, dspd: 1.12 },
+    luis:    { name: 'LUIS',    ico: '💀', tag: 'NADIE SE SALVA', cls: 'card-evo',      desc: 'Combis por ambos lados, policías que te <b>enmarrocan</b>, batidas y <b>habilidades nuevas</b> para cada jefe y minijefe.',
+      hp: 1.09, spd: 1.06, dmg: 1.15, xp: 0.88, bhp: 1.12, bspd: 1.08, rate: 1.12, shot: 1.06, pat: 1.08, parry: 0.12, duel: 8, dspd: 1.22, ramp: 0.09, luis: true }
+  };
+  let M = MODES.normal, modeId = 'normal';
+  function getWins() { try { return JSON.parse(localStorage.getItem('capi_modos_ganados')) || {}; } catch (e) { return {}; } }
+  function saveWin(id) { try { const w = getWins(); w[id] = true; localStorage.setItem('capi_modos_ganados', JSON.stringify(w)); } catch (e) {} }
+
+  // Récord por modo: cuántos jefes cayeron (0 a 6) y cuánta vida le quitaste al siguiente
+  function getBest(id) { try { return Number(localStorage.getItem('capi_record_' + id)) || 0; } catch (e) { return 0; } }
+  function bestText(v) {
+    const n = Math.floor(v), pct = Math.floor((v - n) * 100);
+    return n + (n === 1 ? ' jefe vencido' : ' jefes vencidos') + (pct > 0 ? ' y ' + pct + '% del siguiente' : '');
+  }
+  function runProgress() {
+    const n = bossDuoIdx * 2 + bossSubStep;
+    return n + (boss ? Math.min(0.99, Math.max(0, 1 - boss.hp / boss.maxHp)) : 0);
+  }
+  // Para la pantalla de derrota: qué tan cerca estuviste
+  function deathNote() {
+    const now = runProgress(), prev = getBest(modeId);
+    let s = '<br>🎮 Modo: <b>' + M.name + '</b>';
+    if (boss) s += '<br>⚔️ A ' + boss.name + ' le quedaba <b>' + Math.max(1, Math.ceil(boss.hp / boss.maxHp * 100)) + '%</b> de vida';
+    if (now > prev) { try { localStorage.setItem('capi_record_' + modeId, now); } catch (e) {} s += '<br>🏅 <b>¡NUEVO RÉCORD!</b> ' + bestText(now); }
+    else if (prev > 0) s += '<br>🏅 Tu récord: ' + bestText(prev);
+    return s;
+  }
+
+  const screenMode = document.createElement('div');
+  screenMode.className = 'overlay'; screenMode.id = 'screen-mode';
+  screenMode.innerHTML = '<div class="panel"><div class="title-arcade" style="font-size:16px;">🎮 ELIGE TU MODO</div>'
+    + '<div class="sub-arcade">¿Qué tan bravo quieres el Perú?</div><div class="grid-2 stack" id="mode-grid"></div></div>';
+  screenFacet.parentNode.appendChild(screenMode);
+  function openModeScreen() {
+    ensureAudio();
+    retryFailedBgm();
+    resetMotionForMenu();
+    hideAllScreens();
+    gameState = 'facet';
+    duel = null;
+    hud.style.display = 'none';
+    bossBarWrap.style.display = 'none';
+    miniBossBarWrap.style.display = 'none';
+    const grid = document.getElementById('mode-grid'), wins = getWins();
+    grid.innerHTML = '';
+    Object.keys(MODES).forEach(function(id) {
+      const m = MODES[id], best = getBest(id);
+      const card = buildCard(m.cls, m.ico, m.name, wins[id] ? '✔ GANADO' : m.tag,
+        m.desc + (best > 0 && !wins[id] ? '<br>Tu récord: <b>' + bestText(best) + '</b>' : ''));
+      card.id = 'mode-' + id;
+      card.addEventListener('click', function() { modeId = id; M = m; openFacetScreen(); });
+      grid.appendChild(card);
+    });
+    screenMode.classList.add('show');
+  }
+  const hudMode = document.createElement('div');
+  hudMode.className = 'chip';
+  hudTime.parentNode.appendChild(hudMode);
+
+  // ===== PARRY: la finta justo cuando llega el golpe =====
+  let hitStop = 0;
+  const PARRY_YELL = ['¡CONTRAGOLPE!', '¡A OTRO PERRO CON ESE HUESO!', '¡DEVUÉLVASE AL REMITENTE!', '¡CON LA MISMA MONEDA!', '¡PÁRALA AHÍ, CAUSA!'];
+  function parryReach() { return player.parryT > 0 ? 18 : 0; }     // margen para que el contragolpe no exija chocar de frente
+  function parryReward() {
+    player.invuln = Math.max(player.invuln, 0.5);
+    player.dashCd = Math.min(player.dashCd, 0.8);      // la finta vuelve casi al toque
+    hitStop = 0.09;
+    playTone(1250, 0.14, 'square', 0.09, 2100);
+  }
+  // Devuelve true si el golpe se devolvió. src dice qué golpeó: { bullet } | { enemy } | { boss } | { shot }
+  function doParry(src) {
+    const power = 30 + player.level * 6;
+    if (src.shot) {
+      damageEnemy(boss, power * 1.5, true);
+      duel.flash = 0.25; duel.say = '✨ ' + PARRY_YELL[Math.floor(Math.random() * PARRY_YELL.length)];
+    } else if (src.bullet) {
+      let t = boss || miniBoss;
+      if (!t) enemies.forEach(function(e) { if (!t || Math.hypot(e.x - player.x, e.y - player.y) < Math.hypot(t.x - player.x, t.y - player.y)) t = e; });
+      const a = t ? Math.atan2(t.y - player.y, t.x - player.x) : Math.atan2(-src.bullet.vy, -src.bullet.vx);
+      bullets.push({ x: player.x, y: player.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, r: 12, dmg: power, kind: 'robotin_bounce', life: 1.4 });
+    } else if (src.enemy) {
+      const e = src.enemy, d = Math.hypot(e.x - player.x, e.y - player.y) || 1;
+      e.lunge = 0; e.charging = 0; e.combo = 0; e.stunTimer = 1.8;
+      damageEnemy(e, power, false, (e.x - player.x) / d * 60, (e.y - player.y) / d * 60);
+    } else if (src.boss) {
+      boss.dashTimer = 0; boss.tired = 1.5;
+      damageEnemy(boss, power * 2, true);
+    }
+    parryReward();
+    if (!src.shot) {
+      shockwaves.push({ x: player.x, y: player.y, maxR: 70, col: '#ffffff', life: 0.22, maxLife: 0.22 });
+      addParticles(player.x, player.y, '#fff3a1', 14, 210);
+      addFloatText(player.x, player.y - 42, '✨ ' + PARRY_YELL[Math.floor(Math.random() * PARRY_YELL.length)], '#fff3a1', 16);
+    }
+    return true;
+  }
+
+  // ===== MOMENTOS DE ESQUIVE: el jefe encierra a Capi en un cuadro =====
+  let duel = null;
+  const DUEL_TXT = {
+    keiko:    'Keiko te sirve otra vuelta. Y otra. Y otra.',
+    alberto:  'Alberto disolvió la salida.',
+    alan:     'Alan habla. Nadie sabe cómo callarlo.',
+    castillo: 'El profe tomó lista: estás desaprobado.',
+    vizcarra: '«A poner el hombro», dice Vizcarra.',
+    dina:     'Dina mira la hora en un reloj prestado.'
+  };
+  const sprSoul = pixelArt(11, 10, 2, function(R) {     // la carita de Capi
+    R(1, 2, 9, 7, '#b87a43'); R(1, 1, 2, 2, '#8a5a34'); R(8, 1, 2, 2, '#8a5a34'); R(1, 2, 9, 1, '#d99a5e'); R(3, 4, 1, 2, '#130d10'); R(7, 4, 1, 2, '#130d10'); R(4, 6, 3, 2, '#6d4528');
+  }, '#ffffff');
+  function readMove() {
+    let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    let my = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+    if (joy.active && (Math.abs(joy.dx) > 0.05 || Math.abs(joy.dy) > 0.05)) { mx = joy.dx; my = joy.dy; }
+    const l = Math.hypot(mx, my);
+    return l > 1 ? { x: mx / l, y: my / l } : { x: mx, y: my };
+  }
+  function startDuel() {
+    enemyBullets = []; chickens = []; lightningZones = []; hazards = []; combis = []; mudPuddles = [];
+    boss.pullTimer = boss.pushTimer = boss.queuedPush = 0; boss.hidden = 0; boss.chargeWarn = 0; boss.dashTimer = 0;
+    arena.r = arena.tr = ARENA_R;
+    player.held = 0;
+    bannerTimer = 0; eventBanner.style.display = 'none';
+    duel = { id: boss.id, intro: 1.4, left: M.duel, w: Math.min(300, W - 28), h: Math.max(130, Math.min(200, H - 210)), px: 0, py: 0,
+      shots: [], beams: [], cd: 0.2, cd2: 1.6, n: 0, gap: 2, pull: 1, flash: 0, hurt: 0, say: DUEL_TXT[boss.id] };
+    player.invuln = 0;
+    playTone(330, 0.3, 'square', 0.07, 165);
+  }
+  function endDuel() {
+    duel = null;
+    if (!boss) return;
+    boss.tired = boss.phase === 2 ? 1.9 : 2.4; boss.patCd = boss.phase === 2 ? 7 : 9;
+    player.invuln = Math.max(player.invuln, 0.8);
+    addFloatText(boss.x, boss.y - 60, '😮‍💨 ¡SE CANSÓ! ¡DALE CON TODO!', '#4cd964', 16);
+  }
+  function duelShot(o) { duel.shots.push(Object.assign({ vx: 0, vy: 0, ay: 0, r: 11, wait: 0, t: 0 }, o)); }
+  function duelBeam(o) { duel.beams.push(Object.assign({ spin: 0, w: 20, warn: 0.8, maxWarn: o.warn || 0.8, life: 0.28 }, o)); }
+  function spawnDuelAttack(dt) {
+    const q = duel, hw = q.w / 2, hh = q.h / 2, rnd = Math.random, p2 = boss.phase === 2;
+    q.cd -= dt; q.cd2 -= dt;
+    const go = q.cd <= 0, go2 = q.cd2 <= 0;
+    if (q.id === 'keiko') {               // filas de tápers con un hueco que se mueve + cédulas de costado
+      if (go) {
+        q.cd = p2 ? 0.84 : 0.95;
+        const n = Math.floor(q.w / 48), cw = q.w / n;
+        q.gap = Math.max(0, Math.min(n - 2, q.gap + (rnd() < 0.5 ? -1 : 1) * (1 + Math.floor(rnd() * 2))));
+        for (let i = 0; i < n; i++) if (i !== q.gap && i !== q.gap + 1) duelShot({ kind: 'taper', x: -hw + cw * (i + 0.5), y: -hh - 18, vy: 125, r: 15 });
+      }
+      if (go2) { q.cd2 = 2.1; const s = rnd() < 0.5 ? -1 : 1; duelShot({ kind: 'ballot', x: s * (hw + 16), y: q.py, vx: -s * 130, r: 12 }); }
+    } else if (q.id === 'alberto') {      // rayos por columnas o filas + bola que persigue
+      if (go) {
+        q.cd = p2 ? 0.95 : 1.1; q.n++;
+        const col = q.n % 3 !== 0, n = col ? 5 : 4, size = (col ? q.w : q.h) / n, free = Math.floor(rnd() * n);
+        for (let i = 0; i < n; i++) {
+          if (i === free || (!p2 && i === (free + 2) % n)) continue;
+          const c = (i + 0.5) * size;
+          duelBeam(col ? { x: -hw + c, y: -hh, ang: Math.PI / 2, len: q.h, w: size - 8, warn: 0.85, elec: true } : { x: -hw, y: -hh + c, ang: 0, len: q.w, w: size - 8, warn: 0.85, elec: true });
+        }
+      }
+      if (go2) { q.cd2 = 3; duelShot({ kind: 'fax', x: rnd() < 0.5 ? -hw : hw, y: -hh, r: 11, homing: 62, life: 3 }); }
+    } else if (q.id === 'alan') {         // muros de voz con hueco; la labia te jala
+      if (go) {
+        q.cd = p2 ? 0.95 : 1.12; q.n++;
+        if (q.n % 3 === 0) q.pull *= -1;
+        const n = Math.max(4, Math.floor(q.h / 38)), rh = q.h / n;
+        q.gap = Math.max(0, Math.min(n - 2, q.gap + [-2, -1, 1, 2][Math.floor(rnd() * 4)]));
+        for (let i = 0; i < n; i++) if (i !== q.gap && i !== q.gap + 1) duelShot({ kind: 'voice_wave', x: -q.pull * (hw + 16), y: -hh + rh * (i + 0.5), vx: q.pull * 150, r: 13 });
+      }
+      if (go2) { q.cd2 = 1.7; duelShot({ kind: 'inti', x: (rnd() - 0.5) * q.w * 0.8, y: -hh - 14, vy: 80, r: 14 }); }
+    } else if (q.id === 'castillo') {     // lápices por ambos lados + pollos que rebotan
+      if (go) { q.cd = p2 ? 0.4 : 0.5; q.n++; const s = q.n % 2 ? 1 : -1; duelShot({ kind: 'pencil', x: s * (hw + 20), y: q.n % 3 ? (rnd() - 0.5) * (q.h - 24) : q.py, vx: -s * 185, r: 8 }); }
+      if (go2) { q.cd2 = 1.8; const s = rnd() < 0.5 ? 1 : -1; duelShot({ kind: 'pollo', x: s * (hw + 16), y: hh - 60, vx: -s * 95, vy: -90, ay: 330, r: 13, bounce: true }); }
+    } else if (q.id === 'vizcarra') {     // jeringas que apuntan y salen disparadas
+      if (go) {
+        q.cd = p2 ? 0.46 : 0.58; q.n++;
+        const side = Math.floor(rnd() * 4), x = side < 2 ? (side ? 1 : -1) * (hw - 8) : (rnd() - 0.5) * q.w * 0.9, y = side < 2 ? (rnd() - 0.5) * q.h * 0.9 : (side === 2 ? -1 : 1) * (hh - 8);
+        const a = Math.atan2(q.py - y, q.px - x);
+        if (Math.hypot(q.px - x, q.py - y) > 70) duelShot({ kind: 'vaccine', x: x, y: y, vx: Math.cos(a) * 390, vy: Math.sin(a) * 390, wait: 0.65, r: 7 });
+      }
+      if (go2) { q.cd2 = 2.2; duelShot({ kind: 'pionono', x: (rnd() - 0.5) * q.w * 0.8, y: -hh - 14, vy: 95, vx: (rnd() - 0.5) * 60, r: 13 }); }
+    } else {                              // agujas de reloj que giran + menús de diez soles
+      if (q.n === 0) {
+        q.n = 1;
+        const a = Math.atan2(q.py, q.px) + Math.PI / 2, L = Math.hypot(hw, hh);
+        duelBeam({ x: 0, y: 0, ang: a, spin: p2 ? 1.05 : 0.9, len: L, w: 12, warn: 1, life: 99, col: '#ffd32a', hand: true });
+        duelBeam({ x: 0, y: 0, ang: a + Math.PI, spin: p2 ? 1.05 : 0.9, len: L * 0.62, w: 18, warn: 1, life: 99, col: '#ffe680', hand: true });
+      }
+      if (go) { q.cd = p2 ? 0.7 : 0.9; duelShot({ kind: 'menu10', x: (rnd() - 0.5) * q.w * 0.9, y: -hh - 16, vy: 95, r: 13 }); }
+      if (go2 && q.left < M.duel * 0.55) { q.cd2 = 99; q.beams.forEach(function(b) { b.spin *= -1; }); q.say = '¡Se le fue la hora para atrás!'; }
+    }
+  }
+  function updateDuel(dt) {
+    const q = duel, hw = q.w / 2 - 9, hh = q.h / 2 - 9;
+    if (q.flash > 0) q.flash -= dt;
+    if (q.hurt > 0) q.hurt -= dt;
+    if (player.dashCd > 0) player.dashCd -= dt;
+    if (player.parryT > 0) player.parryT -= dt;
+    const mv = readMove(), spd = 165 * Math.min(1.25, 1 + player.upgrades.speed * 0.06);
+    if (Math.hypot(mv.x, mv.y) > 0.1) { const m = Math.hypot(mv.x, mv.y); player.mx = mv.x / m; player.my = mv.y / m; }
+    q.px += mv.x * spd * dt; q.py += mv.y * spd * dt;
+    if (player.dashT > 0) { player.dashT -= dt; q.px += player.mx * 330 * dt; q.py += player.my * 330 * dt; }
+    if (q.id === 'alan' && q.intro <= 0) q.px += q.pull * 42 * dt;
+    q.px = Math.max(-hw, Math.min(hw, q.px)); q.py = Math.max(-hh, Math.min(hh, q.py));
+    if (q.intro > 0) { q.intro -= dt; return; }
+    q.left -= dt;
+    if (q.left <= 0 || boss.hp <= 0) { endDuel(); return; }
+    const s = dt * M.dspd * (boss.phase === 2 ? 1.08 : 1);
+    if (q.left > 0.9) spawnDuelAttack(s);
+    const hurt = function(src) {
+      const before = player.hp, r = damagePlayer(Math.round(boss.dmg * 0.6), src);
+      if (duel && player.hp < before) duel.hurt = 0.3;
+      return r;
+    };
+    for (let i = q.shots.length - 1; i >= 0; i--) {
+      const b = q.shots[i];
+      b.t += s;
+      if (b.wait > 0) { b.wait -= s; continue; }
+      if (b.homing) { const a = Math.atan2(q.py - b.y, q.px - b.x); b.vx = Math.cos(a) * b.homing; b.vy = Math.sin(a) * b.homing; }
+      b.vy += b.ay * s; b.x += b.vx * s; b.y += b.vy * s;
+      if (b.bounce && b.y > q.h / 2 - 14 && b.vy > 0) b.vy = -215;
+      if (Math.hypot(b.x - q.px, b.y - q.py) < b.r + 5 + parryReach() / 2) {
+        hurt({ shot: b });
+        if (gameState !== 'playing') { duel = null; return; }
+        q.shots.splice(i, 1); continue;
+      }
+      if (Math.abs(b.x) > q.w / 2 + 40 || Math.abs(b.y) > q.h / 2 + 40 || (b.life && b.t > b.life)) q.shots.splice(i, 1);
+    }
+    for (let i = q.beams.length - 1; i >= 0; i--) {
+      const b = q.beams[i];
+      if (b.warn > 0) { b.warn -= s; if (b.warn <= 0) playTone(300, 0.1, 'sawtooth', 0.05, 90); continue; }
+      b.life -= s; b.ang += b.spin * s;
+      const dx = q.px - b.x, dy = q.py - b.y, along = dx * Math.cos(b.ang) + dy * Math.sin(b.ang), perp = Math.abs(dy * Math.cos(b.ang) - dx * Math.sin(b.ang));
+      if (player.invuln <= 0 && along > 0 && along < b.len && perp < b.w / 2 + 3) { hurt(null); if (gameState !== 'playing') { duel = null; return; } }
+      if (b.life <= 0) q.beams.splice(i, 1);
+    }
+  }
+  function drawDuel() {
+    const q = duel, open = Math.min(1, (1.4 - q.intro) / 0.35 + 0.05), w = q.w * open, h = q.h * open;
+    const shake = q.hurt > 0 ? (Math.random() - 0.5) * 8 : 0;
+    const cx = Math.round(W / 2 + shake), cy = Math.round(H / 2 + (H > 480 ? 24 : 8));
+    ctx.fillStyle = 'rgba(8, 8, 14, 0.86)'; ctx.fillRect(0, 0, W, H);
+    const spr = bossFrames[q.id][Math.floor(elapsed * 4) % 2];
+    const roomTop = cy - q.h / 2 - 104 > 70, roomSide = W > q.w + 230;
+    if (roomTop) ctx.drawImage(spr, Math.round(cx - spr.width / 2), Math.round(cy - q.h / 2 - 104 + Math.sin(elapsed * 3) * 3));
+    else if (roomSide) ctx.drawImage(spr, Math.round(cx - q.w / 2 - 104), Math.round(cy - 50 + Math.sin(elapsed * 3) * 3));
+    ctx.fillStyle = '#05050a'; ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(cx - w / 2, cy - h / 2, w, h); ctx.clip();
+    ctx.translate(cx, cy);
+    if (q.id === 'alan' && q.intro <= 0) {        // hacia dónde jala la labia
+      ctx.fillStyle = 'rgba(255, 159, 67, 0.22)';
+      for (let i = 0; i < 6; i++) { const x = ((i * 60 + elapsed * 70) % 360 - 180) * q.pull; ctx.fillRect(Math.round(x), -q.h / 4, 18, 4); ctx.fillRect(Math.round(x), q.h / 4, 18, 4); }
+    }
+    q.beams.forEach(function(b) {
+      const on = b.warn <= 0, p = 1 - Math.max(0, b.warn) / b.maxWarn;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.ang);
+      if (!on) {
+        ctx.fillStyle = 'rgba(255, 56, 56, ' + (0.16 + p * 0.28).toFixed(2) + ')'; ctx.fillRect(0, -b.w / 2, b.len, b.w);
+        if (b.spin) { ctx.fillStyle = '#ffd32a'; const s = b.spin > 0 ? 1 : -1; for (let x = 45; x < b.len; x += 45) { ctx.beginPath(); ctx.moveTo(x - 6, s * 10); ctx.lineTo(x + 6, s * 10); ctx.lineTo(x, s * 20); ctx.fill(); } }
+      } else if (b.elec) drawElecBeam(b);
+      else { ctx.fillStyle = '#7a5a08'; ctx.fillRect(0, -b.w / 2, b.len, b.w); ctx.fillStyle = b.col; ctx.fillRect(0, -b.w / 2 + 2, b.len - 2, b.w - 4); }
+      ctx.restore();
+    });
+    q.shots.forEach(function(b) {
+      if (b.wait > 0) {
+        ctx.strokeStyle = 'rgba(255, 71, 87, 0.75)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + b.vx, b.y + b.vy); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (b.kind === 'pollo') {
+        const im = Math.floor(elapsed * 10) % 2 ? FX.chicken1 : FX.chicken0;
+        ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); if (b.vx < 0) ctx.scale(-1, 1); ctx.drawImage(im, -im.width / 2, -im.height / 2); ctx.restore();
+      } else if (b.kind === 'inti') { const im = FX.inti; ctx.drawImage(im, Math.round(b.x - im.width / 2), Math.round(b.y - im.height / 2)); }
+      else drawBossShot(b, elapsed);
+    });
+    if (!(player.invuln > 0 && Math.floor(elapsed * 20) % 2 === 0)) ctx.drawImage(sprSoul, Math.round(q.px - 11), Math.round(q.py - 10));
+    ctx.restore();
+    ctx.strokeStyle = q.hurt > 0 ? '#ff4757' : (q.flash > 0 ? '#ffd32a' : '#ffffff'); ctx.lineWidth = 4;
+    ctx.strokeRect(cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4);
+    ctx.fillStyle = '#3a3a44'; ctx.fillRect(cx - q.w / 2, cy + q.h / 2 + 8, q.w, 6);
+    ctx.fillStyle = '#4cd964'; ctx.fillRect(cx - q.w / 2, cy + q.h / 2 + 8, q.w * Math.max(0, q.left / M.duel), 6);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px "Pixelify Sans", monospace';
+    ctx.fillText('* ' + q.say, cx, cy + q.h / 2 + 34, W - 20);
+    if (q.intro > 0) { ctx.fillStyle = '#ffd32a'; ctx.fillText('¡Esquiva dentro del cuadro!', cx, cy - 26, q.w - 16); }
+  }
+
+  // ===== MODO LUIS =====
+  const ARENA_R = 400;
+  let luisT = null;
+  function resetLuis() { luisT = { combi: 9, batida: 60, calm: 0 }; hitStop = 0; duel = null; }
+  const LUIS_SPR = {
+    marroca: pixelArt(18, 10, 2, function(R, E) { E(5, 5, 4.4, 4.4, '#c7d0d9'); E(5, 5, 2.4, 2.4, null); E(13, 5, 4.4, 4.4, '#c7d0d9'); E(13, 5, 2.4, 2.4, null); R(8, 4, 2, 2, '#8d99a6'); }),
+    camara: pixelArt(20, 16, 2, function(R, E) { R(3, 4, 12, 9, '#3a3a44'); R(3, 4, 12, 2, '#6b7280'); R(15, 6, 4, 5, '#6b7280'); E(8, 9, 2.6, 2.6, '#8fe3f7'); R(12, 7, 2, 2, '#ff3838'); R(4, 1, 5, 3, '#24242c'); }),
+    wayki: pixelArt(18, 28, 2, function(R, E) {
+      E(9, 6, 4.6, 5, '#d9a07a'); R(4, 1, 10, 3, '#17171c'); R(5, 5, 8, 2, '#17171c'); R(4, 11, 10, 10, '#24242c'); R(8, 11, 2, 6, '#ffffff'); R(8, 12, 2, 4, '#d61f2c'); R(2, 12, 2, 8, '#24242c'); R(14, 12, 2, 8, '#24242c'); R(5, 21, 3, 6, '#17171c'); R(10, 21, 3, 6, '#17171c');
+    }),
+    coctel: pixelArt(16, 20, 2, function(R) { for (let i = 0; i < 7; i++) R(1 + i, 4 + i, 14 - i * 2, 1, i < 2 ? '#e8f4ff' : '#ff7f11'); R(7, 11, 2, 6, '#e8f4ff'); R(4, 17, 8, 2, '#e8f4ff'); R(11, 0, 1, 6, '#ff4fa3'); R(2, 2, 4, 3, '#4cd964'); }),
+    flash: pixelArt(20, 16, 2, function(R, E) { R(2, 4, 16, 11, '#3a3a44'); R(6, 2, 6, 2, '#3a3a44'); E(10, 9, 4, 4, '#8fe3f7'); E(10, 9, 2, 2, '#1c5fa8'); R(14, 5, 3, 2, '#fff3a1'); }),
+    tren: pixelArt(180, 30, 2, function(R) {      // Línea 1: tres vagones
+      for (let v = 0; v < 3; v++) {
+        const x = v * 60 + 1;
+        R(x, 3, 57, 22, '#f4f8fa'); R(x, 3, 57, 2, '#ffffff'); R(x, 16, 57, 4, '#2e9e4f'); R(x, 20, 57, 2, '#ffd32a');
+        for (let k = 0; k < 5; k++) { R(x + 3 + k * 11, 7, 8, 7, '#130d10'); R(x + 4 + k * 11, 8, 6, 5, '#8fe3f7'); R(x + 4 + k * 11, 8, 2, 2, '#d9f6ff'); }
+        for (let k = 0; k < 4; k++) R(x + 5 + k * 14, 25, 6, 3, '#24242c');
+        if (v < 2) R(x + 57, 18, 3, 3, '#24242c');
+      }
+      R(176, 17, 2, 3, '#fff36b');
+    })
+  };
+  PNP_FX.marroca = LUIS_SPR.marroca;
+  // ¿Hay una combi, tren o estampida que todavía puede pasar por donde está Capi?
+  function laneDanger() {
+    const near = function(c) { return Math.abs(c.y - player.y) < 95 && (c.warn > 0 || (player.x - c.x) * c.dir > -130); };
+    return combis.some(near) || chocoStampedes.some(near);
+  }
+  function addLuisCombi(y, dir, warn) {
+    combis.push({ luis: true, x: player.x - dir * W * 0.65, y: y, dir: dir, warn: warn, maxWarn: warn, spd: 620, life: 3.6 });
+  }
+  function honk() { playTone(392, 0.16, 'square', 0.08, 392); setTimeout(function() { playTone(392, 0.28, 'square', 0.08, 380); }, 200); }
+  function launchCombis() {
+    const dir = Math.random() < 0.5 ? 1 : -1, y = player.y, s = Math.random() < 0.5 ? 1 : -1, r = Math.random();
+    honk();
+    if (r < 0.4 || elapsed < 60) addLuisCombi(y, dir, 1.35);
+    else if (r < 0.75) { addLuisCombi(y, dir, 1.35); addLuisCombi(y + s * 92, -dir, 1.6); }         // una por cada lado
+    else for (let i = 0; i < 3; i++) addLuisCombi(y + s * i * 84, i % 2 ? -dir : dir, 1.35 + i * 0.45); // caravana en escalera
+  }
+  function launchBatida() {
+    const n = 12, gap = Math.floor(Math.random() * n), k = [['pnp', sprPnp], ['pnp_sierra', sprPnpSierra], ['pnp_selva', sprPnpSelva]][regionIndex];
+    const hp = [38, 48, 56][regionIndex] * getEnemyScale(true) * 0.8;
+    for (let i = 0; i < n; i++) {
+      if ((i - gap + n) % n < 4) continue;
+      const a = i * Math.PI * 2 / n;
+      const e = { kind: k[0], spr: k[1], x: player.x + Math.cos(a) * 270, y: player.y + Math.sin(a) * 270, r: 15, hp: hp, maxHp: hp, spd: 74, dmg: 9 + regionIndex * 3,
+        kbRes: getEnemyKbRes(0.5), shootCd: 0, hitFlash: 0, burn: 0, orbCd: 0, stunTimer: 1.0 };
+      toughenPnp(e); enemies.push(e);
+    }
+    showBanner('🚨 ¡BATIDA POLICIAL!', 'Te rodearon: escápate por el hueco', 2.4, '#74b9ff');
+  }
+  function mash() {
+    if (!player || !(player.held > 0) || gameState !== 'playing') return false;
+    player.held -= 0.34;
+    playTone(500 + Math.random() * 200, 0.05, 'square', 0.05);
+    if (player.held <= 0) freeCapi('¡SUÉLTAME, PÍO PÍO!');
+    return true;
+  }
+  function freeCapi(txt) {
+    player.held = 0; player.invuln = Math.max(player.invuln, 0.8); luisT.calm = 1.4;
+    addFloatText(player.x, player.y - 40, '🔓 ' + txt, '#4cd964', 15);
+  }
+  function updateLuis(dt) {
+    if (player.grabCd > 0) player.grabCd -= dt;
+    if (arena && arena.tr) {                        // el cierre del Congreso achica la pista un rato
+      if (arena.shut > 0) { arena.shut -= dt; if (arena.shut <= 0) { arena.tr = ARENA_R; addFloatText(boss.x, boss.y - 60, '🏛️ ¡DURÓ DOS HORAS!', '#4cd964', 16); } }
+      arena.r += Math.max(-110 * dt, Math.min(220 * dt, arena.tr - arena.r));
+    }
+    if (!M.luis) return;
+    if (luisT.calm > 0) luisT.calm -= dt;
+    if (player.held > 0) { if (laneDanger()) freeCapi('¡CORRE, QUE VIENE!'); return; }
+    if (pendingSecondBossTimer > 0) return;
+    luisT.combi -= dt;
+    // Nunca durante un patrón del jefe ni justo después de soltarse
+    const free = boss ? !(boss.patTimer > 0) && !(boss.hidden > 0) && boss.patCd > 3 && !hazards.length : true;
+    if (luisT.combi <= 0 && luisT.calm <= 0 && free) { luisT.combi = (boss ? 7.5 : 7) + Math.random() * 3.5; launchCombis(); }
+    if (!boss) {
+      luisT.batida -= dt;
+      if (luisT.batida <= 0 && !miniBoss && enemies.length < 40) { luisT.batida = 46; launchBatida(); }
+    }
+  }
+  // Habilidad extra de cada jefe, solo en modo Luis
+  function bossLuisSkill() {
+    const say = function(txt, col) { addFloatText(boss.x, boss.y - 62, txt, col, 17); playTone(260, 0.25, 'sawtooth', 0.07, 520); };
+    const P = function(t) { return { x: player.x + player.vx * t, y: player.y + player.vy * t }; };
+    if (boss.id === 'keiko') {
+      say('🍸 ¡CÓCTEL PRO FONDOS!', '#ff9f43');
+      for (let k = 0; k < 6; k++) {
+        const c = P(k * 0.22), a = Math.random() * Math.PI * 2, d = k % 2 ? 60 + Math.random() * 60 : 0;
+        lightningZones.push({ kind: 'coctel', x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, r: 38, warn: 0.95 + k * 0.2, maxWarn: 0.95 + k * 0.2, struck: false, boltLife: 0, dmg: boss.dmg });
+      }
+    } else if (boss.id === 'alberto') {
+      say('📼 ¡VLADICÁMARAS!', '#8fe3f7');
+      const base = Math.atan2(player.y - arena.y, player.x - arena.x) + Math.PI / 2;
+      for (let k = 0; k < 2; k++) {
+        const a = base + k * Math.PI;
+        addHazard({ type: 'beam', cam: true, x: arena.x + Math.cos(a) * 372, y: arena.y + Math.sin(a) * 372, ang: a + Math.PI - 0.75, spin: 0.5, len: 560, w: 30, warn: 1.1, life: 3, col: '#8fe3f7' });
+      }
+    } else if (boss.id === 'alan') {
+      say('🚆 ¡EL TREN ELÉCTRICO!', '#4cd964');
+      const s = Math.random() < 0.5 ? 1 : -1;
+      honk();
+      for (let k = 0; k < 2; k++) combis.push({ luis: true, tren: true, x: 0, y: player.y + k * s * 130, dir: k ? -s : s, warn: 1.5 + k * 0.8, maxWarn: 1.5 + k * 0.8, spd: 820, life: 3.2, half: 176, hh: 34, dmg: Math.round(boss.dmg * 1.2) });
+    } else if (boss.id === 'castillo') {
+      say('🏛️ ¡CIERRO EL CONGRESO!', '#ff8b96');
+      arena.tr = 270; arena.shut = 6;
+    } else if (boss.id === 'vizcarra') {
+      say('🤫 ¡VACUNADO CALLADITO!', '#7ef2f3');
+      const a = Math.random() * Math.PI * 2, t = { x: player.x + Math.cos(a) * 150, y: player.y + Math.sin(a) * 150 };
+      keepInArena(t, 60);
+      boss.hidden = 1.5; boss.hideTo = t;
+      lightningZones.push({ kind: 'emerge', x: t.x, y: t.y, r: 62, warn: 1.5, maxWarn: 1.5, struck: false, boltLife: 0, dmg: boss.dmg });
+    } else if (boss.id === 'dina') {
+      say('🕶️ ¡WAYKIS EN LA SOMBRA!', '#ffd32a');
+      for (let k = 0; k < 5; k++) {
+        const c = P(k * 0.3), a = Math.random() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+        const ox = c.x - arena.x, oy = c.y - arena.y, b = ox * dx + oy * dy, t = b + Math.sqrt(Math.max(0, b * b + arena.r * arena.r - ox * ox - oy * oy));
+        addHazard({ type: 'beam', wayki: true, x: c.x - dx * t, y: c.y - dy * t, ang: a, spin: 0, len: ARENA_R * 2, w: 34, delay: k * 0.45, warn: 0.85, life: 0.32, col: '#24242c' });
+      }
+    }
+  }
+  // Vizcarra escondido: true mientras camina "calladito"
+  function updateBossHidden(dt) {
+    if (!(boss.hidden > 0)) return false;
+    boss.hidden -= dt;
+    const k = Math.min(1, dt * 4);
+    boss.x += (boss.hideTo.x - boss.x) * k; boss.y += (boss.hideTo.y - boss.y) * k;
+    if (boss.hidden <= 0) {
+      const g = Math.atan2(player.y - boss.y, player.x - boss.x) + (Math.random() < 0.5 ? 1 : -1) * 0.8;
+      for (let i = 0; i < 16; i++) {
+        const a = g + i * Math.PI / 8;
+        if (i < 2 || i > 14) continue;              // el hueco para escapar
+        enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 280, vy: Math.sin(a) * 280, r: 11, dmg: boss.dmg, kind: 'vaccine', life: 2.4 });
+      }
+    }
+    return true;
+  }
+  function updateMiniLuis(dt) {
+    const m = miniBoss;
+    if (m.spiral > 0) {                             // el RAAA en espiral de Faraón
+      m.spiral -= dt; m.spCd -= dt;
+      if (m.spCd <= 0) {
+        m.spCd = 0.13; m.spA += 0.5;
+        for (let k = 0; k < 2; k++) { const a = m.spA + k * Math.PI; enemyBullets.push({ x: m.x, y: m.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, r: 12, dmg: m.dmg, kind: 'raaa_enemy', col: '#00f5d4', life: 2.4 }); }
+      }
+    }
+    m.luisCd = (m.luisCd === undefined ? 5 : m.luisCd) - dt;
+    if (m.luisCd > 0) return;
+    m.luisCd = 8.5;
+    const say = function(t, col) { addFloatText(m.x, m.y - 58, t, col, 16); };
+    if (m.id === 'beba') {
+      say('🍫 ¡DOBLE CHOCOLATADA!', '#ffb08a');
+      const y = player.y, s = Math.random() < 0.5 ? 1 : -1;
+      [1, -1].forEach(function(d, i) { chocoStampedes.push({ x: player.x - d * W * 0.65, y: y + i * s * 120, dir: d, warn: 1.4 + i * 0.7, spd: 440, life: 4, dropCd: 1.2 }); });
+    } else if (m.id === 'magaly') {
+      say('📸 ¡AMPAY TRIPLE!', '#ff8fc8');
+      for (let k = 0; k < 6; k++) lightningZones.push({ kind: 'flash', x: player.x + player.vx * k * 0.25 + (Math.random() - 0.5) * 70, y: player.y + player.vy * k * 0.25 + (Math.random() - 0.5) * 70, r: 46, warn: 0.9 + k * 0.28, maxWarn: 0.9 + k * 0.28, struck: false, boltLife: 0, dmg: m.dmg });
+    } else if (m.id === 'laura') {
+      say('🎤 ¡CAREO! ¡QUE PASEN TODOS!', '#ffd32a');
+      const g = Math.floor(Math.random() * 16);
+      for (let i = 0; i < 16; i++) {                // micrófonos que se cierran sobre Capi, con un hueco
+        if ((i - g + 16) % 16 < 4) continue;
+        const a = i * Math.PI / 8;
+        enemyBullets.push({ x: player.x + Math.cos(a) * 250, y: player.y + Math.sin(a) * 250, vx: -Math.cos(a) * 1, vy: -Math.sin(a) * 1, r: 10, dmg: m.dmg, kind: 'laura_mic', col: '#ffd32a', life: 2.9, t: 0, careo: 0.8 });
+      }
+    } else { say('🔥 ¡RAAA EN ESPIRAL!', '#00f5d4'); m.spiral = 1.7; m.spCd = 0.5; m.spA = Math.random() * 6; }
+  }
+  function drawLane(c) {
+    const hh = c.tren ? 36 : 28, p = 1 - c.warn / c.maxWarn, x0 = player.x - W, col = c.tren ? '46, 158, 79' : '255, 71, 87';
+    ctx.fillStyle = 'rgba(' + col + ', ' + (0.18 + p * 0.25).toFixed(2) + ')'; ctx.fillRect(x0, c.y - hh, W * 2, hh * 2);
+    ctx.fillStyle = '#ffd32a';
+    for (let i = 0; i < 9; i++) {                   // flechas: de qué lado viene
+      const x = player.x + c.dir * (((i * 90 + elapsed * 260) % 810) - 405);
+      ctx.beginPath(); ctx.moveTo(x, c.y - 9); ctx.lineTo(x + c.dir * 14, c.y); ctx.lineTo(x, c.y + 9); ctx.fill();
+    }
+    ctx.font = 'bold 13px "Pixelify Sans", monospace'; ctx.textAlign = c.dir > 0 ? 'left' : 'right';
+    outlineText(c.tren ? '🚆 ¡TREN!' : '🚐 ¡PISA, PISA!', player.x - c.dir * (W / 2 - 14), c.y - hh + 14);
+  }
+  function drawLuisZone(lz) {                       // avisos de cóctel, flash y aparición
+    const p = 1 - Math.max(0, lz.warn) / lz.maxWarn, col = { coctel: '255, 127, 17', flash: '255, 79, 163', emerge: '0, 210, 211' }[lz.kind];
+    ctx.save();
+    ctx.fillStyle = 'rgba(' + col + ', ' + (lz.struck ? 0.75 : 0.18 + p * 0.3).toFixed(2) + ')'; ctx.strokeStyle = 'rgb(' + col + ')'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(lz.x, lz.y, lz.r, 0, Math.PI * 2); ctx.fill();
+    ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
+    const im = lz.kind === 'flash' ? LUIS_SPR.flash : (lz.kind === 'coctel' ? LUIS_SPR.coctel : null);
+    if (im && !lz.struck) ctx.drawImage(im, Math.round(lz.x - im.width / 2), Math.round(lz.y - im.height / 2 - (lz.kind === 'coctel' ? (1 - p) * 200 : 0)));
+    if (lz.kind === 'emerge' && !lz.struck) { ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; outlineText('¿?', lz.x, lz.y + 7); }
+    ctx.restore();
+  }
+  function drawLuisHazards() {
+    hazards.forEach(function(h) {
+      if (h.delay > 0) return;
+      if (h.cam) ctx.drawImage(LUIS_SPR.camara, Math.round(h.x - 20), Math.round(h.y - 16));
+      if (h.wayki) { const f = h.warn > 0 ? 0 : (1 - h.life / 0.32), im = LUIS_SPR.wayki; ctx.drawImage(im, Math.round(h.x + Math.cos(h.ang) * f * 760 - 18), Math.round(h.y + Math.sin(h.ang) * f * 760 - 34)); }
+    });
+  }
+  function drawHeld() {
+    if (!(player.held > 0)) return;
+    const im = LUIS_SPR.marroca, x = Math.round(player.x), y = Math.round(player.y);
+    ctx.drawImage(im, x - 18, y + 2);
+    ctx.fillStyle = '#111'; ctx.fillRect(x - 32, y - 58, 64, 9);
+    ctx.fillStyle = '#ffd32a'; ctx.fillRect(x - 30, y - 56, 60 * Math.min(1, player.held / 2.4), 5);
+    ctx.font = 'bold 15px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = Math.floor(elapsed * 8) % 2 ? '#ffffff' : '#ffd32a';
+    outlineText('¡INTERVENIDO!', x, y - 84);
+    outlineText('ontouchstart' in window ? '¡TOCA RÁPIDO LA PANTALLA!' : '¡PRESIONA TECLAS RÁPIDO!', x, y - 66);
+  }
+  window.addEventListener('keydown', function(e) { if (!e.repeat && e.code !== 'Space') mash(); });
+  canvas.addEventListener('touchstart', function() { mash(); }, { passive: true });
+
+
+  // ===== LA TÍA VENENO EN MODO LUIS: una sola compra por visita, con porción y posible yapa mala =====
+  const CURSES = [
+    { id: 'dmg',  txt: '−10% de daño',            pill: 'DAÑO',      f: function(c) { c.dmg *= 0.9; } },
+    { id: 'xp',   txt: '−12% de XP',              pill: 'XP',        f: function(c) { c.xp *= 0.88; } },
+    { id: 'spd',  txt: '−7% de velocidad',        pill: 'VELOCIDAD', f: function(c) { c.spd *= 0.93; } },
+    { id: 'rate', txt: '−10% de cadencia',        pill: 'CADENCIA',  f: function(c) { c.rate *= 0.9; } },
+    { id: 'hurt', txt: 'recibes +10% de daño',    pill: 'AGUANTE',   f: function(c) { c.hurt *= 1.1; } },
+    { id: 'hp',   txt: '−20 HP máximos',          pill: 'VIDA',      f: function() { player.maxHp = Math.max(50, player.maxHp - 20); player.hp = Math.min(player.hp, player.maxHp); } }
+  ];
+  function pctText(v) { return Math.round(v * 100) + '%'; }
+  // Lo que de verdad da cada plato según la porción (k = 2 doble, k = 0.5 media)
+  const LUIS_DISH = {
+    aji:        function(k) { return 'Tus golpes <b>queman</b> 5 s con <b>' + pctText(k) + '</b> de la fuerza normal.'; },
+    salchipapa: function(k) { return 'Cura <b>' + pctText(Math.min(1, 0.75 * k)) + '</b>, da <b>+' + 40 * k + ' HP</b> máximos y escudo para <b>' + 4 * k + ' golpes</b>.'; },
+    chicha:     function(k) { return '<b>+' + pctText(0.35 * k) + '</b> de cadencia y <b>+' + pctText(0.2 * k) + '</b> de velocidad.'; },
+    anticucho:  function(k) { return '<b>+' + pctText(0.35 * k) + '</b> de golpe crítico (daño <b>x2.2</b>).'; },
+    paparellena:function(k) { return 'Papa explosiva cada 3.5 s con <b>' + pctText(k) + '</b> del daño normal.'; },
+    caldo:      function(k) { return k > 1 ? 'Si caes, revives <b>dos veces</b> con toda la vida.' : 'Si caes, revives <b>una vez</b> con <b>media</b> vida.'; },
+    ceviche:    function(k) { return '<b>+' + pctText(0.5 * k) + '</b> de cadencia permanente.'; },
+    emoliente:  function(k) { return '<b>Inmune</b> al viento y a proyectiles que frenan, <b>+' + pctText(0.3 * k) + '</b> de velocidad.'; },
+    pachamanca: function(k) { return '<b>+' + 70 * k + ' HP</b> máximos y cura <b>' + pctText(Math.min(1, k)) + '</b>.'; },
+    tacacho:    function(k) { return '<b>+' + pctText(0.6 * k) + '</b> de daño en todos tus ataques.'; },
+    camucamu:   function(k) { return 'Cura <b>' + pctText(Math.min(1, 0.8 * k)) + '</b> y tus aliados vuelven <b>' + pctText(0.5 * k) + '</b> antes.'; },
+    susy13:     function(k) { return 'Efecto sorpresa del <b>13 rojo</b>, versión <b>' + (k > 1 ? 'completa' : 'corta') + '</b>.'; }
+  };
+  function rollLuisDeals(shop) {
+    shop.deals = {};
+    const first = Math.random() < 0.5;
+    shop.items.forEach(function(it, i) {
+      const big = i === 0 ? first : (i === 1 ? !first : Math.random() < 0.5);     // siempre hay al menos una cara y una barata
+      shop.deals[it.id] = { k: big ? 2 : 0.5, curse: Math.random() < 0.6 ? CURSES[Math.floor(Math.random() * CURSES.length)] : null };
+      shop.prices[it.id] = Math.max(3, Math.round(shop.prices[it.id] * (big ? 2.2 : 0.45)));
+    });
+  }
+  function dealHtml(item, deal) {
+    return LUIS_DISH[item.id](deal.k) + (deal.curse ? '<br><b style="color:#ff8b8b;">☠️ Te cae mal: ' + deal.curse.txt + ' el resto de la partida</b>' : '<br><b style="color:#7bed9f;">✔ Sin desventaja</b>');
+  }
+  function applyLuisDish(id, deal) {
+    const b = player.buffs, k = deal.k;
+    if (id === 'aji') { b.burn = true; b.burnMul = Math.max(b.burnMul || 0, k); }
+    else if (id === 'salchipapa') { player.maxHp += 40 * k; healPlayer(Math.round(player.maxHp * Math.min(1, 0.75 * k))); b.shields += 4 * k; }
+    else if (id === 'chicha') { b.fireBonus += 0.35 * k; b.spdBonus = Math.min(0.8, b.spdBonus + 0.2 * k); }
+    else if (id === 'anticucho') b.crit = Math.min(0.8, b.crit + 0.35 * k);
+    else if (id === 'paparellena') { b.bombs = true; b.bombMul = Math.max(b.bombMul || 0, k); }
+    else if (id === 'caldo') { b.revive = k > 1 ? 2 : Math.max(1, Number(b.revive)); b.reviveHp = k > 1 ? 1 : 0.5; }
+    else if (id === 'ceviche') b.fireBonus += 0.5 * k;
+    else if (id === 'emoliente') { b.windImmune = true; b.spdBonus = Math.min(0.8, b.spdBonus + 0.3 * k); }
+    else if (id === 'pachamanca') { player.maxHp += 70 * k; healPlayer(Math.round(player.maxHp * Math.min(1, k))); }
+    else if (id === 'tacacho') b.dmgBonus += 0.6 * k;
+    else if (id === 'camucamu') { healPlayer(Math.round(player.maxHp * Math.min(1, 0.8 * k))); b.cdHaste += 0.5 * k; }
+    else if (id === 'susy13') triggerSusyDiet(k > 1);
+    if (deal.curse) { deal.curse.f(player.curse); player.curse.list.push(deal.curse.pill); }
+  }
+
   // ===== MAIN RAF LOOP =====
   let lastTime = performance.now();
   function loop(ts) {
@@ -6024,6 +6638,7 @@
     lastTime = ts;
     update(dt);
     render();
+    if (duel && player && (gameState === 'playing' || gameState === 'pause')) drawDuel();
     requestAnimationFrame(loop);
   }
 
