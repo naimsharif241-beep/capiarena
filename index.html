@@ -85,8 +85,7 @@
   #boss-bar-wrap {
     position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
     width: min(92vw, 480px); display: none; z-index: 11; pointer-events: none;
-    background: rgba(18, 12, 16, 0.92); border: 3px solid #ff4757;
-    border-radius: 12px; padding: 8px 12px; box-shadow: 0 5px 0 #000;
+    background: rgba(18, 12, 16, 0.92); padding: 0 2px 2px;
   }
   #boss-bar-name {
     font-family: 'Press Start 2P', monospace; font-size: 10px;
@@ -100,8 +99,7 @@
   #miniboss-bar-wrap {
     position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
     width: min(88vw, 420px); display: none; z-index: 11; pointer-events: none;
-    background: rgba(24, 10, 28, 0.92); border: 3px solid #ff4fa3;
-    border-radius: 12px; padding: 6px 10px; box-shadow: 0 4px 0 #000;
+    background: rgba(24, 10, 28, 0.92); padding: 0 2px 2px;
   }
   #miniboss-bar-name {
     font-family: 'Press Start 2P', monospace; font-size: 9px;
@@ -147,9 +145,7 @@
   .panel {
     width: min(95vw, 580px); max-height: 92vh; overflow-y: auto;
     background: linear-gradient(180deg, #243028, #161e19);
-    border: 4px solid #f5d76e; border-radius: 16px;
-    padding: 18px 16px; text-align: center;
-    box-shadow: 0 10px 0 rgba(0,0,0,0.75), inset 0 0 0 2px #4e6b54;
+    padding: 6px 4px; text-align: center;
   }
   .title-arcade {
     font-family: 'Press Start 2P', monospace; font-size: clamp(16px, 4.4vw, 24px);
@@ -181,26 +177,12 @@
 
   .card {
     cursor: pointer; text-align: left;
-    background: linear-gradient(180deg, #2d3d33, #1d2821);
-    border: 3px solid #7bed9f; border-radius: 12px; padding: 12px;
     color: #fff; font-family: 'Pixelify Sans', monospace;
     box-shadow: 0 4px 0 #0c140e; transition: border-color 0.12s, filter 0.12s, box-shadow 0.12s;
     display: flex; flex-direction: column; gap: 5px;
   }
-  .card:hover { border-color: #ffd32a; filter: brightness(1.1); box-shadow: 0 4px 0 #0c140e, 0 0 12px rgba(255, 211, 42, 0.35); }
   .card:active { filter: brightness(0.95); }
-  .card-orange { border-color: #ff9f43; }
-  .card-watermelon { border-color: #ff6b81; }
-  .card-rare { border-color: #00d2d3; background: linear-gradient(180deg, #233b42, #15252b); }
-  .card-jb { border-color: #ffd32a; background: linear-gradient(180deg, #3c3a20, #232211); }
-  .card-xp { border-color: #70a1ff; background: linear-gradient(180deg, #233148, #141c2b); }
-  .card-shop { border-color: #ff9ff3; background: linear-gradient(180deg, #3b2442, #241429); }
-  .card-shop.cant-afford { opacity: 0.55; cursor: not-allowed; }
-  .card-evo {
-    border-color: #ffd32a;
-    background: linear-gradient(180deg, #4b3a12, #261c08);
-    box-shadow: 0 4px 0 #0c140e, 0 0 14px rgba(255, 211, 42, 0.45);
-  }
+  .card-shop.cant-afford { cursor: not-allowed; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .card-title { font-family: 'Press Start 2P', monospace; font-size: 11px; color: #ffd32a; line-height: 1.35; }
   .card-desc { font-size: 13px; color: #e8f8ee; line-height: 1.35; }
@@ -213,13 +195,13 @@
   }
   .portrait-box canvas { image-rendering: pixelated; width: 84px; height: 84px; }
   .quote-box {
-    background: rgba(0,0,0,0.45); border: 2px dashed #ffd32a;
+    background: rgba(0,0,0,0.45); border: 3px solid #ffd32a;
     border-radius: 10px; padding: 10px 12px; margin: 10px 0 14px;
     font-size: 16px; font-style: italic; color: #fff4c2; line-height: 1.4;
   }
   .controls-hint {
     margin-top: 10px; font-size: 13px; color: #a9dfbf;
-    background: rgba(0,0,0,0.35); padding: 8px 10px; border-radius: 8px;
+    background: rgba(0,0,0,0.35); padding: 2px 4px;
   }
   #travel-canvas {
     width: 100%; max-width: 440px; height: 150px;
@@ -242,20 +224,14 @@
   .sub-arcade, .card-desc, .quote-box, .controls-hint, #banner-sub { font-family: 'Nunito', system-ui, sans-serif; }
   .grid-2.stack { grid-template-columns: 1fr; }
   .card {
-    --c: #7bed9f; position: relative;
+    position: relative;
     display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: start;
-    padding: 12px; text-align: left;
     background: linear-gradient(135deg, color-mix(in srgb, var(--c) 20%, #1a231e), #161d19 70%);
-    border: 3px solid var(--c); border-radius: 12px;
-    box-shadow: 0 4px 0 #0a100c, inset 0 0 0 2px rgba(0,0,0,0.45);
+    padding: 2px; text-align: left; box-shadow: none; transition: filter 0.12s;
   }
-  .card:hover { border-color: var(--c); box-shadow: 0 4px 0 #0a100c, 0 0 14px var(--c); }
-  .card:active { transform: translateY(3px); box-shadow: 0 1px 0 #0a100c; }
+  .card:hover { filter: brightness(1.18); box-shadow: none; }
+  .card:active { transform: translateY(3px); }
   .card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  .card-orange { --c: #ff9f43; }
-  .card-watermelon { --c: #ff6b81; }
-  .card-rare { --c: #2fe0e1; }
-  .card-papa { --c: #d9a860; }
   .skin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .skin-btn {
     cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px;
@@ -268,26 +244,23 @@
   .skin-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .skin-pic { height: 60px; display: flex; align-items: flex-end; }
   .skin-pic canvas { image-rendering: pixelated; }
-  .card-jb { --c: #ffd32a; }
-  .card-xp { --c: #82adff; }
-  .card-shop { --c: #ff9ff3; }
-  .card-evo { --c: #ffd32a; background: linear-gradient(135deg, #5a4512, #221906 75%); animation: evoGlow 1s infinite alternate; }
-  @keyframes evoGlow { from { box-shadow: 0 4px 0 #0a100c, 0 0 4px #ffd32a; } to { box-shadow: 0 4px 0 #0a100c, 0 0 18px #ffd32a; } }
+  .card-evo { background: linear-gradient(135deg, #5a4512, #221906 75%); animation: evoGlow 1s infinite alternate; }
+  @keyframes evoGlow { from { filter: brightness(1); } to { filter: brightness(1.22); } }
   .card-ico {
-    width: 54px; height: 54px; border-radius: 10px; font-size: 30px; line-height: 1;
+    width: 54px; height: 54px; font-size: 30px; line-height: 1;
     display: flex; align-items: center; justify-content: center; overflow: hidden;
-    background: #0d130f; border: 2px solid var(--c);
+    background: #0d130f; border: 3px solid; border-color: #060907 var(--c) var(--c) #060907;   /* hundido */
   }
   .card-stat { font-family: 'Pixelify Sans', monospace; font-size: 12px; font-weight: 700; color: var(--c); letter-spacing: 0.5px; }
   .card-ico img, .card-ico canvas { width: 48px; height: 48px; image-rendering: pixelated; }
   .card-body { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
   .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .card-title { font-family: 'Pixelify Sans', monospace; font-size: 18px; font-weight: 700; color: #fff; line-height: 1.15; text-shadow: 2px 2px 0 #000; }
-  .card-tag { flex: none; font-family: 'Pixelify Sans', monospace; font-size: 12px; font-weight: 700; color: #111; background: var(--c); padding: 2px 7px; border-radius: 6px; }
+  .card-tag { flex: none; font-family: 'Pixelify Sans', monospace; font-size: 12px; font-weight: 700; color: #111; background: var(--c); padding: 2px 7px; box-shadow: inset 2px 2px 0 rgba(255,255,255,0.5), inset -2px -2px 0 rgba(0,0,0,0.35); }
   .card-desc { font-size: 14px; font-weight: 600; color: #e6f2ea; line-height: 1.4; }
   .card-desc b { color: #ffe066; font-weight: 800; }
   .pips { display: flex; gap: 4px; }
-  .pips i { width: 16px; height: 6px; border-radius: 2px; background: rgba(255,255,255,0.16); }
+  .pips i { width: 16px; height: 6px; background: rgba(255,255,255,0.16); }
   .pips i.on { background: var(--c); }
   .pips i.next { background: #fff; animation: pipBlink 0.6s infinite alternate; }
   @keyframes pipBlink { from { opacity: 1; } to { opacity: 0.3; } }
@@ -298,8 +271,7 @@
   /* ===== CARTEL DE MINIJEFES: afiche chicha ===== */
   .mini-card {
     width: min(94vw, 560px); max-height: 94vh; overflow-y: auto; margin: auto; padding-bottom: 14px; text-align: center;
-    background: #0e1116; border: 4px solid var(--c); border-radius: 14px;
-    box-shadow: 0 8px 0 #000, 0 0 26px color-mix(in srgb, var(--c) 45%, transparent);
+    background: #0e1116;
   }
   .mini-top {
     font-family: 'Press Start 2P', monospace; font-size: 13px; line-height: 1.4; color: #111; padding: 11px 8px 9px;
@@ -338,7 +310,7 @@
   #btn-news { position: relative; padding: 9px 18px; }
   #btn-news img, .news-head img { width: 24px; height: 24px; image-rendering: pixelated; }
   .news-new {
-    position: absolute; top: -11px; right: -12px; padding: 3px 7px; border-radius: 6px; border: 2px solid #141a12;
+    position: absolute; top: -6px; right: -7px; pointer-events: none; padding: 3px 7px; border-radius: 6px; border: 2px solid #141a12;
     font: 700 12px/1.1 'Pixelify Sans', monospace; color: #111; background: #ffd32a;
   }
   /* ===== TABLA MUNDIAL ===== */
@@ -385,9 +357,99 @@
   .news-item p { font: 600 14px/1.4 'Nunito', system-ui, sans-serif; color: #e6f2ea; margin-top: 2px; }
   .news-item b { color: #ffe066; font-weight: 800; }
   @media (prefers-reduced-motion: reduce) { .card-evo, .pips i.next { animation: none; } }
-  .panel.travel16 { width: min(94vw, 520px); background: #181c48; border: 4px solid #f8f8f8; border-radius: 4px; box-shadow: 0 0 0 4px #3858b8, 0 0 0 8px #101020; padding: 14px; }
+  /* ===== TEXTOS DEL INICIO EN RELIEVE ===== */
+  .title-sign, .controls-hint { font-weight: 700; text-shadow: 1px 1px 0 #0a100c, 2px 2px 0 #0a100c; }   /* en Pixelify Sans la C chica parece una O */
+  .title-sign { background: linear-gradient(180deg, #2f4a39, #22362a); padding: 2px 4px; color: #eafff1; }
+  .title-sign b, .controls-hint b { color: #ffe066; }
+  .controls-hint { line-height: 1.35; color: #c4ecd2; }
+  .controls-hint p + p { margin-top: 5px; }
+  .controls-hint img { width: 24px; height: 24px; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; }
+  .panel.travel16 { width: min(94vw, 520px); background: #181c48; padding: 6px; }
   .travel16 #travel-canvas { width: 100%; height: auto; max-width: none; image-rendering: pixelated; border: 4px solid #101020; border-radius: 0; margin: 10px 0; box-sizing: border-box; }
+  /* ===== RELIEVE DE LAS PIEZAS CHICAS =====
+     Esquina cortada de un pixel, luz arriba a la izquierda y sombra abajo a la derecha. Cada pieza conserva su color de borde y de fondo.
+     Los marcos grandes (paneles, tarjetas, jefes) los dibuja el script de abajo. */
+  .chip, .hud-btn, .pill, .action-btn, .bar-box, .boss-track, #event-banner, .portrait-box, .quote-box, #travel-canvas, .vol-box,
+  .skin-btn, .card-ico, .mini-pic, .mini-row, .btn-arcade, #mode-save, #table-tabs button, .nick-form input, .news-new, .card-tag {
+    --n: 3px; border-radius: 0;
+    clip-path: polygon(var(--n) 0, calc(100% - var(--n)) 0, calc(100% - var(--n)) var(--n), 100% var(--n), 100% calc(100% - var(--n)), calc(100% - var(--n)) calc(100% - var(--n)),
+      calc(100% - var(--n)) 100%, var(--n) 100%, var(--n) calc(100% - var(--n)), 0 calc(100% - var(--n)), 0 var(--n), var(--n) var(--n));
+    box-shadow: inset var(--n) var(--n) 0 rgba(255,255,255,0.22), inset calc(0px - var(--n)) calc(0px - var(--n)) 0 rgba(0,0,0,0.42);
+  }
+  .chip, .hud-btn, .pill, .action-btn, .bar-box, .boss-track, .news-new, .card-tag { --n: 2px; }
+  .portrait-box, .quote-box, .vol-box, .card-ico, .mini-pic, .nick-form input {   /* hundidos: la luz al revés */
+    box-shadow: inset var(--n) var(--n) 0 rgba(0,0,0,0.55), inset calc(0px - var(--n)) calc(0px - var(--n)) 0 rgba(255,255,255,0.16);
+  }
+  .bar-fill, #boss-bar-fill, #miniboss-bar-fill { box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), inset 0 -3px 0 rgba(0,0,0,0.3); }
+  .btn-arcade { box-shadow: inset 3px 3px 0 rgba(255,255,255,0.38), inset -3px -5px 0 rgba(0,0,0,0.38); }
+  .btn-arcade:active, .hud-btn:active { box-shadow: inset 3px 3px 0 rgba(0,0,0,0.38), inset -3px -3px 0 rgba(255,255,255,0.2); }
+  .card:focus-visible, .skin-btn:focus-visible, .btn-arcade:focus-visible, .hud-btn:focus-visible, #table-tabs button:focus-visible, .nick-form input:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+  @media (max-height: 430px) {   /* celular echado: que los botones entren sin deslizar */
+    #screen-title .portrait-box { width: 54px; height: 54px; margin-bottom: 6px; } #screen-title .portrait-box canvas { width: 48px; height: 48px; }
+    .panel { max-height: 95vh; padding-top: 2px; padding-bottom: 2px; }
+    #screen-title .sub-arcade { margin-bottom: 6px; } #screen-boss .portrait-box { margin-bottom: 4px; } #screen-boss .title-arcade { margin-bottom: 2px; } #screen-boss .quote-box { padding: 4px 10px; margin: 4px 0; font-size: 14px; }
+  }
+  .news-wrap { position: relative; display: inline-block; }
 </style>
+<script>
+// ===== MARCOS CON RELIEVE PIXEL ART =====
+// Dibuja cada marco pixel por pixel y lo usa como border-image: la luz viene de arriba a la izquierda.
+// Los colores de las tarjetas (--c) se cambian en CARDS.
+(function() {
+  const PX = 3, Z = 12;   // tamaño de cada pixel en pantalla, y en la imagen (más grande para que salga nítida)
+  function mix(a, b, t) {
+    const n = function(h, i) { return parseInt(h.substr(1 + i * 2, 2), 16); };
+    return '#' + [0, 1, 2].map(function(i) { return Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0'); }).join('');
+  }
+  // rings: de afuera hacia adentro, [color con luz, color con sombra]; cut: escalones de la esquina; lip: grosor de la base.
+  // El centro queda transparente para que se vea el fondo del cuadro, y clip-path recorta ese fondo siguiendo los escalones.
+  function image(rings, cut, lip) {
+    const w = rings.length, n = Math.max(w, cut) * 2 + 1, cv = document.createElement('canvas'), g = cv.getContext('2d');
+    cv.width = n * Z; cv.height = (n + lip) * Z;
+    function shape(dy, paint) {
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const l = Math.min(x, n - 1 - x), t = Math.min(y, n - 1 - y), d = Math.min(l, t, l + t - cut);
+        if (d < 0) continue;
+        const col = paint(d, x + y < n - 1);
+        if (col) { g.fillStyle = col; g.fillRect(x * Z, (y + dy) * Z, Z, Z); }
+        else g.clearRect(x * Z, (y + dy) * Z, Z, Z);
+      }
+    }
+    for (let i = lip; i > 0; i--) shape(i, function() { return INK; });
+    shape(0, function(d, lit) { return d < w ? rings[d][lit ? 0 : 1] : null; });
+    return 'url(' + cv.toDataURL() + ')';
+  }
+  function frame(sel, rings, cut, lip) {
+    const w = Math.max(rings.length, cut), b = w + lip, pts = [];
+    const px = function(v, far) { return far ? 'calc(100% - ' + v * PX + 'px)' : v * PX + 'px'; };
+    const corner = [];
+    for (let i = 0; i < cut; i++) corner.push([i, cut - i], [i + 1, cut - i]);
+    corner.push([cut, 0]);
+    corner.forEach(function(c) { pts.push(px(c[0]) + ' ' + px(c[1])); });
+    corner.slice().reverse().forEach(function(c) { pts.push(px(c[0], 1) + ' ' + px(c[1])); });
+    corner.forEach(function(c) { pts.push(px(c[0], 1) + ' ' + px(c[1], 1)); });
+    corner.slice().reverse().forEach(function(c) { pts.push(px(c[0]) + ' ' + px(c[1], 1)); });
+    return sel + '{border-style:solid;border-color:transparent;border-radius:0;border-width:' + w * PX + 'px ' + w * PX + 'px ' + b * PX + 'px;' +
+      'border-image:' + image(rings, cut, lip) + ' ' + w * Z + ' ' + w * Z + ' ' + b * Z + ' stretch;background-origin:border-box!important;clip-path:polygon(' + pts.join(',') + ');}';
+  }
+  const INK = '#070b08', WHITE = '#ffffff';
+  function raised(c) { return [[INK, INK], [mix(c, WHITE, 0.6), mix(c, INK, 0.5)], [c, c]]; }
+  function mini(c) { return raised(c).concat([[mix(c, INK, 0.5), mix(c, WHITE, 0.6)], [INK, INK]]); }
+  const CARDS = { '': '#7bed9f', '-orange': '#ff9f43', '-watermelon': '#ff6b81', '-rare': '#2fe0e1', '-papa': '#d9a860', '-jb': '#ffd32a', '-xp': '#82adff', '-shop': '#ff9ff3', '-evo': '#ffd32a' };
+  let css = frame('.panel', raised('#f5d76e').concat([['#8a6a1c', '#fff0b0'], ['#4e6b54', '#4e6b54']]), 3, 2);
+  css += frame('.panel.travel16', [['#101020', '#101020'], ['#7f9be8', '#24397a'], ['#3858b8', '#3858b8'], ['#f8f8f8', '#b9c2dc'], ['#101020', '#101020']], 3, 2);
+  Object.keys(CARDS).forEach(function(k) { css += '.card' + k + '{--c:' + CARDS[k] + '}' + frame('.card' + k, raised(CARDS[k]).concat([[INK, INK]]), 2, 1); });
+  css += frame('.mini-card', mini('#ffd32a'), 3, 2);
+  css += frame('#boss-bar-wrap', raised('#ff4757'), 2, 1) + frame('#miniboss-bar-wrap', raised('#ff4fa3'), 2, 1);
+  css += frame('.title-sign', [[INK, INK], ['#7fa98a', '#1b2c21'], ['#4e6b54', '#4e6b54']], 2, 1);   // letrero que sobresale
+  css += frame('.controls-hint', [[INK, '#4e6b54'], ['#0a100c', '#33463a']], 1, 0);                   // recuadro hundido
+  const miniCache = {};
+  window.miniFrame = function(c) { return miniCache[c] || (miniCache[c] = image(mini(c), 3, 2)); };    // el color del cartel cambia con cada minijefe
+  const st = document.createElement('style');
+  st.textContent = css;
+  document.head.insertBefore(st, document.querySelector('style'));   // antes de los estilos: ellos pueden ajustar encima
+})();
+</script>
 </head>
 <body>
 
@@ -443,16 +505,16 @@
   <div class="panel">
     <div class="portrait-box"><canvas id="title-capi" width="64" height="64"></canvas></div>
     <div class="title-arcade">CAPI-ARENA<br>16-BIT PERÚ</div>
-    <div class="sub-arcade">
+    <div class="sub-arcade title-sign">
       Recorre la <b>Costa</b>, la <b>Sierra</b> y la <b>Selva</b>. Sobrevive a las oleadas, esquiva combis y coimeros, y vence a <b>3 dúos de jefes</b>: uno cada 4 minutos.
     </div>
     <div class="title-btn"><button class="btn-arcade" id="btn-play">▶ JUGAR</button></div>
     <div class="title-btn" id="continue-box" hidden><button class="btn-arcade btn-orange" id="btn-continue">CONTINUAR<small></small></button></div>
-    <div class="title-btn"><button class="btn-arcade btn-blue" id="btn-news">NOVEDADES</button></div>
+    <div class="title-btn"><span class="news-wrap"><button class="btn-arcade btn-blue" id="btn-news">NOVEDADES</button></span></div>
     <div class="controls-hint">
-      🎮 <b>PC:</b> WASD / Flechas para mover • <b>Espacio</b> para la finta (esquive) • Disparo automático • P para pausa<br>
-      📱 <b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla • Botón <b>FINTA</b> para esquivar<br>
-      ✨ <b>Contragolpe:</b> haz la finta justo cuando te llega el golpe y lo devuelves
+      <p data-icon="mando"><b>PC:</b> WASD / Flechas para mover • <b>Espacio</b> para la finta (esquive) • Disparo automático • P para pausa</p>
+      <p data-icon="celular"><b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla • Botón <b>FINTA</b> para esquivar</p>
+      <p data-icon="finta"><b>Contragolpe:</b> haz la finta justo cuando te llega el golpe y lo devuelves</p>
     </div>
   </div>
 </div>
@@ -5624,11 +5686,12 @@
   screenBoss.parentNode.appendChild(miniPanel);
   function showMiniPanel(p) {
     const i = MINI_INFO[p.id], def = MINIBOSS_DEFS.find(function(d) { return d.id === p.id; });
+    const col = p.win ? '#ffd32a' : def.col;
     gameState = 'minipanel'; resetMotionForMenu();
     const row = function(ico, cls, title, txt) { return '<div class="mini-row ' + cls + '"><span>' + ico + '</span><div><b>' + title + '</b>' + txt + '</div></div>'; };
     const spr = p.win ? { beba: sprChupetin[0], magaly: sprSusy, laura: sprRobotin[0], faraon: sprMiniBoss.faraon[0] }[p.id] : sprMiniBoss[p.id][0];
     const who = i.who.replace(/^[^:]+: /, '');
-    miniPanel.innerHTML = '<div class="mini-card" style="--c:' + (p.win ? '#ffd32a' : def.col) + '">'
+    miniPanel.innerHTML = '<div class="mini-card" style="--c:' + col + ';border-image-source:' + miniFrame(col) + '">'
       + '<div class="mini-top">' + (p.win ? '🎁 ¡VENCISTE!' : '⚠️ ¡MINIJEFE!') + '</div>'
       + '<div class="mini-body"><div class="mini-pic"><canvas width="' + spr.width + '" height="' + spr.height + '" style="width:' + spr.width * 1.5 + 'px;height:' + spr.height * 1.5 + 'px;"></canvas></div>'
       + '<div class="mini-txt"><div class="mini-name">' + (p.win ? i.ally : def.name) + '</div>'
@@ -6541,7 +6604,18 @@
     R(3, 4, 18, 2, '#c98a1b'); R(2, 5, 2, 6, '#c98a1b'); R(20, 5, 2, 6, '#c98a1b'); R(4, 10, 3, 2, '#c98a1b'); R(17, 10, 3, 2, '#c98a1b');
     R(6, 2, 12, 9, '#ffd32a'); R(7, 11, 10, 2, '#ffd32a'); R(9, 13, 6, 2, '#ffd32a'); R(11, 15, 2, 4, '#c98a1b'); R(7, 19, 10, 3, '#8a4b23'); R(8, 3, 2, 7, '#fff0a8'); R(6, 2, 12, 1, '#fff0a8');
   };
+  ICON_DRAW.mando = function(R) {
+    R(4, 6, 16, 10, '#8d99a6'); R(2, 8, 20, 9, '#8d99a6'); R(2, 17, 5, 3, '#8d99a6'); R(17, 17, 5, 3, '#8d99a6'); R(4, 6, 16, 1, '#dfe6ec');
+    R(6, 9, 2, 6, '#24242c'); R(4, 11, 6, 2, '#24242c'); R(15, 9, 2, 2, '#ffd32a'); R(18, 11, 2, 2, '#ff4757'); R(15, 13, 2, 2, '#4cd964');
+  };
+  ICON_DRAW.celular = function(R) {
+    R(6, 1, 12, 22, '#5c6773'); R(6, 1, 1, 22, '#c7d0d9'); R(8, 4, 8, 14, '#2f9fe0'); R(8, 4, 8, 3, '#9fdcff'); R(11, 20, 2, 2, '#ffd32a');
+  };
+  document.querySelectorAll('[data-icon]').forEach(function(p) { p.insertAdjacentHTML('afterbegin', icon(p.dataset.icon)); });
   const NEWS = [
+    { id: '2026-12-29d', date: '29 de diciembre de 2026', title: 'Cuadros con relieve', items: [
+      { icon: 'pincel', name: 'Menús más pixel art', text: 'Las <b>tarjetas de mejoras</b>, los carteles de jefes y minijefes y todos los cuadros ahora tienen marcos con relieve, hechos pixel por pixel.' }
+    ] },
     { id: '2026-12-29c', date: '29 de diciembre de 2026', title: 'Ahora sí, a competir', items: [
       { icon: 'copa', name: 'Tabla mundial', text: 'Los <b>10 mejores</b> de cada modo. Entra con Google, elige tu apodo y a ver quién manda en el Perú.' },
       { icon: 'guardar', name: 'Tu partida te sigue', text: 'Si entras con tu cuenta, continúas tu partida <b>en otro dispositivo</b>. Si pierdes, se borra en todos.' }
@@ -6576,13 +6650,13 @@
   }).join('');
   let newsSeen = '';
   try { newsSeen = localStorage.getItem('capi_novedades') || ''; } catch (e) {}
-  if (newsSeen !== NEWS[0].id) btnNews.insertAdjacentHTML('beforeend', '<span class="news-new">NUEVO</span>');
+  if (newsSeen !== NEWS[0].id) btnNews.insertAdjacentHTML('afterend', '<span class="news-new">NUEVO</span>');
   function newsMore() { document.getElementById('news-more').classList.toggle('end', newsList.scrollTop + newsList.clientHeight >= newsList.scrollHeight - 8); }
   newsList.addEventListener('scroll', newsMore, { passive: true });
   window.addEventListener('resize', newsMore);
   function closeNews() { hideAllScreens(); screenTitle.classList.add('show'); btnNews.focus(); }
   btnNews.addEventListener('click', function() {
-    const badge = btnNews.querySelector('.news-new');
+    const badge = btnNews.parentNode.querySelector('.news-new');
     if (badge) badge.remove();
     try { localStorage.setItem('capi_novedades', NEWS[0].id); } catch (e) {}
     hideAllScreens();
@@ -6865,7 +6939,7 @@
     const box = el('div', 'title-btn'), b = el('button', 'btn-arcade btn-blue', 'TABLA MUNDIAL');
     b.id = 'btn-table'; b.insertAdjacentHTML('afterbegin', icon('copa'));
     b.addEventListener('click', function() { openTable(modeId, screenTitle); });
-    box.append(b); btnNews.parentNode.before(box);
+    box.append(b); btnNews.closest('.title-btn').before(box);
     loadCloud().catch(function() {});
   }
 
