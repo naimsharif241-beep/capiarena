@@ -6537,7 +6537,15 @@
     R(2, 2, 18, 20, '#2f6fd0'); R(20, 5, 2, 17, '#2f6fd0'); R(2, 2, 2, 20, '#6fa3ee'); R(7, 2, 10, 7, '#c7d0d9'); R(13, 3, 3, 5, '#24242c');
     R(5, 12, 14, 10, '#ffffff'); R(7, 14, 10, 1, '#8d99a6'); R(7, 17, 10, 1, '#8d99a6'); R(5, 20, 14, 2, '#d61f2c');
   };
+  ICON_DRAW.copa = function(R) {
+    R(3, 4, 18, 2, '#c98a1b'); R(2, 5, 2, 6, '#c98a1b'); R(20, 5, 2, 6, '#c98a1b'); R(4, 10, 3, 2, '#c98a1b'); R(17, 10, 3, 2, '#c98a1b');
+    R(6, 2, 12, 9, '#ffd32a'); R(7, 11, 10, 2, '#ffd32a'); R(9, 13, 6, 2, '#ffd32a'); R(11, 15, 2, 4, '#c98a1b'); R(7, 19, 10, 3, '#8a4b23'); R(8, 3, 2, 7, '#fff0a8'); R(6, 2, 12, 1, '#fff0a8');
+  };
   const NEWS = [
+    { id: '2026-12-29c', date: '29 de diciembre de 2026', title: 'Ahora sí, a competir', items: [
+      { icon: 'copa', name: 'Tabla mundial', text: 'Los <b>10 mejores</b> de cada modo. Entra con Google, elige tu apodo y a ver quién manda en el Perú.' },
+      { icon: 'guardar', name: 'Tu partida te sigue', text: 'Si entras con tu cuenta, continúas tu partida <b>en otro dispositivo</b>. Si pierdes, se borra en todos.' }
+    ] },
     { id: '2026-12-29b', date: '29 de diciembre de 2026', title: 'Sigue donde te quedaste', items: [
       { icon: 'guardar', name: 'Partida guardada', text: 'Al llegar a la Sierra y a la Selva el juego <b>se guarda solo</b>. Vuelve con <b>CONTINUAR</b>. Si pierdes, se borra.' }
     ] },
@@ -6589,12 +6597,8 @@
   // ===== CUENTAS Y TABLA MUNDIAL (Firebase) =====
   // FB_CONFIG no es secreto: lo que protege los datos son las reglas de firestore.rules, que se pegan en la consola de Firebase.
   // Con null, el juego funciona igual que siempre, sin tabla ni cuentas.
-  const FB_CONFIG = null;
+  const FB_CONFIG = { apiKey: 'AIzaSyARRbMhlwVbnrkOUtuwYzXoRKwahIn3M6Y', authDomain: 'capi-arena.firebaseapp.com', projectId: 'capi-arena', storageBucket: 'capi-arena.firebasestorage.app', messagingSenderId: '992475879556', appId: '1:992475879556:web:4c774f5308e2807ab80ad1' };
   const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
-  ICON_DRAW.copa = function(R) {
-    R(3, 4, 18, 2, '#c98a1b'); R(2, 5, 2, 6, '#c98a1b'); R(20, 5, 2, 6, '#c98a1b'); R(4, 10, 3, 2, '#c98a1b'); R(17, 10, 3, 2, '#c98a1b');
-    R(6, 2, 12, 9, '#ffd32a'); R(7, 11, 10, 2, '#ffd32a'); R(9, 13, 6, 2, '#ffd32a'); R(11, 15, 2, 4, '#c98a1b'); R(7, 19, 10, 3, '#8a4b23'); R(8, 3, 2, 7, '#fff0a8'); R(6, 2, 12, 1, '#fff0a8');
-  };
   let fb = null, fbLoad = null, user = null, nick = null, nickKnown = false;
   let pend = {}, lastRun = null, runMsg = null, tableMode = 'normal', tableBack = screenTitle;
   const tableCache = {};
