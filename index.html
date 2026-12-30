@@ -339,7 +339,6 @@
   .cloud-btn { padding: 10px 14px; font-size: 11px; }
   #go-cloud .cloud-warn, #table-account .cloud-warn { color: #ffb08a; }
   .nick-form input { width: min(100%, 220px); padding: 9px 12px; margin: 6px 4px; border: 3px solid #4e6b54; border-radius: 10px; background: #0d130f; color: #fff; font: 700 18px/1.2 'Pixelify Sans', monospace; text-align: center; user-select: text; -webkit-user-select: text; }
-  @media (max-height: 430px) { .title-btn { display: inline-block; vertical-align: middle; } }
   #news-more { font: 700 14px/1.3 'Pixelify Sans', monospace; color: #ffd32a; margin-bottom: 4px; }
   #news-more.end { visibility: hidden; }
   #screen-news .panel { display: flex; flex-direction: column; overflow: hidden; }
@@ -385,11 +384,44 @@
   .btn-arcade:active, .hud-btn:active { box-shadow: inset 3px 3px 0 rgba(0,0,0,0.38), inset -3px -3px 0 rgba(255,255,255,0.2); }
   .card:focus-visible, .skin-btn:focus-visible, .btn-arcade:focus-visible, .hud-btn:focus-visible, #table-tabs button:focus-visible, .nick-form input:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
   @media (max-height: 430px) {   /* celular echado: que los botones entren sin deslizar */
-    #screen-title .portrait-box { width: 54px; height: 54px; margin-bottom: 6px; } #screen-title .portrait-box canvas { width: 48px; height: 48px; }
     .panel { max-height: 95vh; padding-top: 2px; padding-bottom: 2px; }
-    #screen-title .sub-arcade { margin-bottom: 6px; } #screen-boss .portrait-box { margin-bottom: 4px; } #screen-boss .title-arcade { margin-bottom: 2px; } #screen-boss .quote-box { padding: 4px 10px; margin: 4px 0; font-size: 14px; }
+    #screen-boss .portrait-box { margin-bottom: 4px; } #screen-boss .title-arcade { margin-bottom: 2px; } #screen-boss .quote-box { padding: 4px 10px; margin: 4px 0; font-size: 14px; }
   }
-  .news-wrap { position: relative; display: inline-block; }
+  .news-wrap { position: relative; display: block; }
+  /* ===== INICIO: portada con la escena de fondo ===== */
+  #menu-scene { position: fixed; left: 0; top: 0; z-index: 20; display: none; image-rendering: pixelated; }
+  .in-menu #menu-scene { display: block; }
+  .in-menu .overlay { background: rgba(10, 6, 24, 0.5); backdrop-filter: none; }
+  .in-menu #screen-title { background: none; align-items: flex-start; padding: clamp(10px, 4.5vh, 44px) 14px 14px; }
+  .btn-dark { background: linear-gradient(180deg, #4b3a78, #2a1d4d); }
+  .title-col { width: min(100%, 330px); display: flex; flex-direction: column; align-items: center; }
+  .title-logo { line-height: 0; }
+  .title-logo canvas { width: 300px; height: 156px; image-rendering: pixelated; }
+  .title-strap { margin: 2px 0 14px; padding: 6px 10px; background: #d61f2c; color: #fff; font: 400 11px/1.3 'Press Start 2P', monospace; box-shadow: inset 0 -3px 0 #8f1622, 0 0 0 3px #12060f; }
+  .title-menu { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .title-menu .wide { grid-column: 1 / -1; }
+  .title-menu .btn-arcade { width: 100%; margin: 0; }
+  .title-menu img { width: 24px; height: 24px; image-rendering: pixelated; }
+  .title-menu #btn-play { font-size: 18px; padding: 17px 10px; }
+  .title-menu #btn-help, .title-menu #btn-news { font-size: 10px; padding: 9px 4px; gap: 6px; }
+  .title-menu .news-new { top: -9px; right: -5px; }
+  #title-yell { margin-top: 14px; padding: 7px 10px; background: #fff13d; color: #12060f; font: 400 10px/1.4 'Press Start 2P', monospace; text-align: center; transform: rotate(-3deg); box-shadow: 0 0 0 3px #12060f, 5px 6px 0 #ff2f92; }
+  .back-row { position: sticky; bottom: -6px; z-index: 2; padding: 2px 0 6px; background: #161e19; }   /* siempre a la vista, aunque haya que deslizar */
+  .back-row .btn-arcade { padding: 10px 18px; }
+  #quit-ask[hidden], #pause-main[hidden] { display: none; }
+  #quit-ask b { font: 800 20px/1.3 'Nunito', system-ui, sans-serif; color: #ffd32a; }
+  #quit-ask p { margin: 6px auto 10px; max-width: 400px; font: 600 15px/1.45 'Nunito', system-ui, sans-serif; color: #e6f2ea; }
+  @media (min-width: 800px) and (min-height: 560px) {   /* computadora: menú a la izquierda y la acción a la derecha */
+    .in-menu #screen-title { justify-content: flex-start; padding-left: clamp(30px, 8vw, 150px); }
+    .title-col { width: 400px; } .title-logo canvas { width: 400px; height: 208px; }
+  }
+  @media (max-height: 700px) and (max-width: 799px) { .title-logo canvas { width: 200px; height: 104px; } .title-strap { margin-bottom: 10px; } #title-yell { margin-top: 10px; } .title-menu #btn-play { padding: 13px 10px; } }
+  @media (max-height: 559px) and (orientation: landscape) {   /* celular echado: rótulo a un lado, botones al otro */
+    .in-menu #screen-title { padding: 8px 14px; }
+    .title-col { width: min(100%, 640px); display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; justify-items: center; }
+    .title-logo canvas { width: 200px; height: 104px; } .title-strap { grid-column: 1; margin: 2px 0 0; font-size: 9px; }
+    .title-menu { grid-column: 2; grid-row: 1 / 5; gap: 6px; } #title-yell { grid-column: 1; margin-top: 10px; font-size: 9px; }
+  }
 </style>
 <script>
 // ===== MARCOS CON RELIEVE PIXEL ART =====
@@ -451,7 +483,7 @@
 })();
 </script>
 </head>
-<body>
+<body class="in-menu">
 
 <canvas id="gameCanvas"></canvas>
 
@@ -501,21 +533,34 @@
 </div>
 
 <!-- ===== TITLE SCREEN ===== -->
+<canvas id="menu-scene" aria-hidden="true"></canvas>
 <div class="overlay show" id="screen-title">
+  <div class="title-col">
+    <h1 class="title-logo"><canvas id="title-logo" role="img" aria-label="Capi Arena"></canvas></h1>
+    <div class="title-strap">16-BIT · EDICIÓN PERÚ</div>
+    <div class="title-menu">
+      <div class="title-btn wide"><button class="btn-arcade" id="btn-play">▶ JUGAR</button></div>
+      <div class="title-btn wide" id="continue-box" hidden><button class="btn-arcade btn-orange" id="btn-continue">CONTINUAR<small></small></button></div>
+      <div class="title-btn"><button class="btn-arcade btn-dark" id="btn-help" data-icon="mando">CONTROLES</button></div>
+      <div class="title-btn"><span class="news-wrap"><button class="btn-arcade btn-dark" id="btn-news">NOVEDADES</button></span></div>
+    </div>
+    <div id="title-yell" aria-hidden="true"></div>
+  </div>
+</div>
+
+<!-- ===== CONTROLES ===== -->
+<div class="overlay" id="screen-help" role="dialog" aria-labelledby="help-title">
   <div class="panel">
-    <div class="portrait-box"><canvas id="title-capi" width="64" height="64"></canvas></div>
-    <div class="title-arcade">CAPI-ARENA<br>16-BIT PERÚ</div>
+    <div class="title-arcade" id="help-title" style="font-size:16px;">CONTROLES</div>
     <div class="sub-arcade title-sign">
       Recorre la <b>Costa</b>, la <b>Sierra</b> y la <b>Selva</b>. Sobrevive a las oleadas, esquiva combis y coimeros, y vence a <b>3 dúos de jefes</b>: uno cada 4 minutos.
     </div>
-    <div class="title-btn"><button class="btn-arcade" id="btn-play">▶ JUGAR</button></div>
-    <div class="title-btn" id="continue-box" hidden><button class="btn-arcade btn-orange" id="btn-continue">CONTINUAR<small></small></button></div>
-    <div class="title-btn"><span class="news-wrap"><button class="btn-arcade btn-blue" id="btn-news">NOVEDADES</button></span></div>
     <div class="controls-hint">
       <p data-icon="mando"><b>PC:</b> WASD / Flechas para mover • <b>Espacio</b> para la finta (esquive) • Disparo automático • P para pausa</p>
       <p data-icon="celular"><b>Celular:</b> Desliza tu dedo en cualquier parte de la pantalla • Botón <b>FINTA</b> para esquivar</p>
       <p data-icon="finta"><b>Contragolpe:</b> haz la finta justo cuando te llega el golpe y lo devuelves</p>
     </div>
+    <div><button class="btn-arcade" id="btn-help-back">VOLVER</button></div>
   </div>
 </div>
 
@@ -561,6 +606,7 @@
         </div>
       </div>
     </div>
+    <div class="back-row"><button class="btn-arcade btn-dark" id="btn-facet-back">◀ VOLVER</button></div>
   </div>
 </div>
 
@@ -674,9 +720,16 @@
         <span id="vol-sfx-val" style="min-width:36px; text-align:right;">85%</span>
       </div>
     </div>
-    <div>
+    <div id="pause-main">
       <button class="btn-arcade" id="btn-resume">▶ CONTINUAR</button>
       <button class="btn-arcade btn-orange" id="btn-restart-pause">↻ REINICIAR</button>
+      <button class="btn-arcade btn-dark" id="btn-quit">SALIR AL INICIO</button>
+    </div>
+    <div id="quit-ask" hidden>
+      <b>¿Seguro que te vas, causa?</b>
+      <p id="quit-text"></p>
+      <button class="btn-arcade" id="btn-quit-no">ME QUEDO</button>
+      <button class="btn-arcade btn-red" id="btn-quit-yes">SALIR</button>
     </div>
   </div>
 </div>
@@ -688,6 +741,7 @@
     <div class="sub-arcade" id="go-stats"></div>
     <button class="btn-arcade" id="btn-play-again">↻ REVANCHA</button>
     <button class="btn-arcade btn-blue" id="btn-change-mode">🎮 CAMBIAR MODO</button>
+    <button class="btn-arcade btn-dark" id="btn-go-title">◀ INICIO</button>
   </div>
 </div>
 
@@ -939,15 +993,6 @@
       sprCapi[skin][fruit] = [0, 1, 2, 3].map(function(f) { return paintCapi(fruit, f, skin); });
     });
   });
-
-  (function() {
-    const cv = document.getElementById('title-capi');
-    cv.width = 84; cv.height = 84;
-    const tc = cv.getContext('2d');
-    tc.imageSmoothingEnabled = false;
-    tc.clearRect(0, 0, 84, 84);
-    tc.drawImage(sprCapi.normal.mandarina[0], 6, 3, 72, 75);   // x1.5: cada píxel del sprite mide 3
-  })();
 
   // ===== JEFES: pixel art 44x50 con sombreado, contorno y 2 cuadros de caminata =====
   function paintBoss(id, frame) {
@@ -5500,6 +5545,7 @@
     if (gameState === 'playing') {
       resetMotionForMenu();
       gameState = 'pause';
+      askQuit(false);
       screenPause.classList.add('show');
     } else if (gameState === 'pause') {
       hideAllScreens();
@@ -6495,7 +6541,7 @@
   const screenMode = document.createElement('div');
   screenMode.className = 'overlay'; screenMode.id = 'screen-mode';
   screenMode.innerHTML = '<div class="panel"><div class="title-arcade" style="font-size:16px;">🎮 ELIGE TU MODO</div>'
-    + '<div class="sub-arcade">¿Qué tan bravo quieres el Perú?</div><div id="mode-save" hidden><span></span><br><button class="btn-arcade btn-orange">CONTINUAR</button><br>Si empiezas otra, esa se borra.</div><div class="grid-2 stack" id="mode-grid"></div></div>';
+    + '<div class="sub-arcade">¿Qué tan bravo quieres el Perú?</div><div id="mode-save" hidden><span></span><br><button class="btn-arcade btn-orange">CONTINUAR</button><br>Si empiezas otra, esa se borra.</div><div class="grid-2 stack" id="mode-grid"></div><div class="back-row"><button class="btn-arcade btn-dark" id="btn-mode-back">◀ VOLVER AL INICIO</button></div></div>';
   screenFacet.parentNode.appendChild(screenMode);
   function openModeScreen() {
     ensureAudio();
@@ -6613,6 +6659,10 @@
   };
   document.querySelectorAll('[data-icon]').forEach(function(p) { p.insertAdjacentHTML('afterbegin', icon(p.dataset.icon)); });
   const NEWS = [
+    { id: '2026-12-30', date: '30 de diciembre de 2026', title: 'Inicio nuevo, con calle', items: [
+      { icon: 'pincel', name: 'Portada viva', text: 'Capi recorre la <b>Costa, la Sierra y la Selva</b> repartiendo mandarinazos mientras eliges qué hacer.' },
+      { icon: 'mando', name: 'Ya puedes regresar', text: 'Hay botón para <b>volver al inicio</b> al elegir modo, en la pausa y al terminar la partida.' }
+    ] },
     { id: '2026-12-29d', date: '29 de diciembre de 2026', title: 'Cuadros con relieve', items: [
       { icon: 'pincel', name: 'Menús más pixel art', text: 'Las <b>tarjetas de mejoras</b>, los carteles de jefes y minijefes y todos los cuadros ahora tienen marcos con relieve, hechos pixel por pixel.' }
     ] },
@@ -6936,10 +6986,10 @@
   document.addEventListener('visibilitychange', function() { if (!document.hidden) syncSave(); });
 
   if (FB_CONFIG) {
-    const box = el('div', 'title-btn'), b = el('button', 'btn-arcade btn-blue', 'TABLA MUNDIAL');
+    const box = el('div', 'title-btn wide'), b = el('button', 'btn-arcade btn-blue', 'TABLA MUNDIAL');
     b.id = 'btn-table'; b.insertAdjacentHTML('afterbegin', icon('copa'));
     b.addEventListener('click', function() { openTable(modeId, screenTitle); });
-    box.append(b); btnNews.closest('.title-btn').before(box);
+    box.append(b); document.getElementById('btn-help').parentNode.before(box);
     loadCloud().catch(function() {});
   }
 
@@ -7441,13 +7491,288 @@
     if (deal.curse) { deal.curse.f(player.curse); player.curse.list.push(deal.curse.pill); }
   }
 
+  // ===== INICIO: escena viva detrás de los menús =====
+  // Capi camina por la Costa, la Sierra y la Selva mientras le salen enemigos. Es solo un adorno: no toca la partida.
+  // Todo se dibuja en píxeles grandes (Z px de pantalla cada uno) y los sprites van a la mitad exacta de su tamaño.
+  const LOGO_FONT = {
+    C: ['.######.', '########', '###..###', '###.....', '###.....', '###.....', '###..###', '########', '.######.'],
+    A: ['..####..', '.######.', '###..###', '###..###', '########', '########', '###..###', '###..###', '###..###'],
+    P: ['#######.', '########', '###..###', '###..###', '########', '#######.', '###.....', '###.....', '###.....'],
+    I: ['######', '######', '..##..', '..##..', '..##..', '..##..', '..##..', '######', '######'],
+    R: ['#######.', '########', '###..###', '###..###', '#######.', '######..', '###.###.', '###..###', '###..###'],
+    E: ['########', '########', '###.....', '######..', '######..', '###.....', '###.....', '########', '########'],
+    N: ['###..###', '####.###', '########', '########', '########', '###.####', '###..###', '###..###', '###..###']
+  };
+  (function() {   // rótulo de afiche chicha: letras fosforescentes, brillo arriba y sombra gruesa
+    const cv = document.getElementById('title-logo'), g = cv.getContext('2d'), K = 2;
+    const INKS = [['#fff36b', '#ffb300'], ['#ff8ad0', '#ff1f8f'], ['#8dffb0', '#12c95a'], ['#8df3ff', '#00a8e8'], ['#ffc56b', '#ff5a1f']];
+    cv.width = 100; cv.height = 52;
+    const px = [];
+    [['CAPI', 3, 0], ['ARENA', 27, 1]].forEach(function(row) {
+      let w = -1;
+      for (const ch of row[0]) w += LOGO_FONT[ch][0].length + 1;
+      let x = Math.floor((cv.width - w * K) / 2);
+      Array.from(row[0]).forEach(function(ch, n) {
+        const rows = LOGO_FONT[ch], c = INKS[(n + row[2] * 3) % 5], hop = n % 2 ? 1 : 0;
+        rows.forEach(function(r, j) {
+          for (let i = 0; i < r.length; i++) if (r[i] === '#') for (let b = 0; b < K; b++) for (let a = 0; a < K; a++) {
+            const lit = !(j && rows[j - 1][i] === '#') && b === 0;
+            px.push([x + i * K + a, row[1] + hop + j * K + b, lit ? '#ffffff' : j < 4 || (j === 4 && (a + b) % 2) ? c[0] : c[1]]);
+          }
+        });
+        x += (rows[0].length + 1) * K;
+      });
+    });
+    function all(dx, dy, col) { g.fillStyle = col; px.forEach(function(p) { g.fillRect(p[0] + dx, p[1] + dy, 1, 1); }); }
+    for (let d = 4; d > 1; d--) for (let a = -1; a < 2; a++) all(a, d, d > 2 ? '#3a0a4a' : '#12060f');
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) all(a, b, '#12060f');
+    px.forEach(function(p) { g.fillStyle = p[2]; g.fillRect(p[0], p[1], 1, 1); });
+  })();
+
+  const TITLE_YELLS = ['¡AL FONDO HAY SITIO!', '¡PIE DERECHO, PIE DERECHO!', '¡SUBE, SUBE, SUBE!', 'HOY NO FÍO, MAÑANA SÍ', '¡CON YAPA, CASERITO!', '¿HABLA, VAS?', 'SIN SENCILLO NO HAY VUELTO', '¡TODO JAVIER PRADO!'];
+  const titleYell = document.getElementById('title-yell');
+  let yellIdx = Math.floor(Math.random() * TITLE_YELLS.length);
+  function nextYell() { yellIdx = (yellIdx + 1) % TITLE_YELLS.length; titleYell.textContent = TITLE_YELLS[yellIdx]; }
+  nextYell();
+
+  const sceneCv = document.getElementById('menu-scene'), sg = sceneCv.getContext('2d');
+  const SCENE_FOES = [['pnp', 'serenazgo', 'transito', 'coimeador'], ['pnp_sierra', 'llama', 'huaraca', 'toro'], ['pnp_selva', 'zancudo', 'otorongo', 'motokar']];
+  const calmScene = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const SCENE_SECS = 14, TILE = 256;
+  let SW = 0, SH = 0, roadY = 0, sceneArt = [], scene = null, sceneDirty = true;
+  function newScene() { return { t: 0, x: 0, reg: 0, foes: [], shots: [], bits: [], spawn: 0.6, fire: 0, combi: 5, combiX: null, yell: 0, acc: 0 }; }
+
+  // Cada región se pinta una sola vez en capas anchas que luego se deslizan a distinta velocidad
+  function paintSceneRegion(reg) {
+    const H0 = roadY;                                     // suelo: donde empieza la vereda
+    let seed = 77 + reg * 991;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    function layer(w, h, draw) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      draw(function(x, y, rw, rh, col) {                  // lo que se sale por un lado entra por el otro
+        x = Math.round(x); g.fillStyle = col; g.fillRect(x, Math.round(y), rw, rh);
+        if (w === TILE) { if (x + rw > w) g.fillRect(x - w, Math.round(y), rw, rh); if (x < 0) g.fillRect(x + w, Math.round(y), rw, rh); }
+      }, g);
+      return c;
+    }
+    function disc(R, cx, cy, r, col) { for (let y = -r; y <= r; y++) { const k = Math.round(Math.sqrt(r * r + r * 0.8 - y * y)); if (k) R(cx - k, cy + y, k * 2, 1, col); } }
+    function hill(R, cx, top, half, slope, lit, dark, cap) {
+      let l = 1, r = 1;
+      for (let y = top; y < H0; y++) {
+        R(cx - l, y, l + r, 1, dark); R(cx - l, y, Math.max(1, l + Math.round(Math.sin(y * 0.7) * 2)), 1, lit);
+        if (cap && y < top + cap + ((y * 7) % 3)) { R(cx - l, y, l + r, 1, '#b9cdf0'); R(cx - l, y, l + 1, 1, '#ffffff'); }
+        l = Math.min(half, l + slope + (rnd() < 0.4 ? 1 : 0)); r = Math.min(half, r + slope + (rnd() < 0.4 ? 1 : 0));
+      }
+    }
+    const SKY = [
+      ['#2b1055', '#4a1a78', '#7a2390', '#b52c8f', '#e8457a', '#ff7059', '#ffa04d', '#ffd166'],
+      ['#0d2a6b', '#154391', '#1f62b5', '#3385d0', '#5aa8e2', '#8ccbee', '#c2e6f2', '#ffe9b8'],
+      ['#07323a', '#0b4a4c', '#11665a', '#1d8567', '#46a56e', '#8cc472', '#d0dc78', '#fff08a']
+    ][reg];
+    const sky = layer(SW, SH, function(R) {
+      const band = Math.ceil(H0 / SKY.length);
+      SKY.forEach(function(c, i) {
+        R(0, i * band, SW, SH, c);
+        if (i) for (let x = 0; x < SW; x++) { if (x % 2) R(x, i * band - 1, 1, 1, c); if (x % 4 === 0) R(x, i * band - 2, 1, 1, c); }   // tramado entre franjas
+      });
+      const sx = Math.round(SW * (SW > SH ? 0.7 : 0.5)), sy = Math.round(H0 - [44, 62, 74][reg]), sr = reg === 0 ? 30 : 20;
+      disc(R, sx, sy, sr, ['#ffe27a', '#fff6cf', '#fffbd0'][reg]);
+      if (reg === 0) for (let i = 0; i < 6; i++) R(sx - sr, sy + 4 + i * 4, sr * 2, 1 + (i >> 1), SKY[Math.min(7, Math.floor((sy + 4 + i * 4) / band))]);   // sol rayado de afiche
+      if (reg === 0) for (let i = 0; i < 40; i++) R(rnd() * SW, rnd() * H0 * 0.4, 1, 1, i % 3 ? '#c99be8' : '#ffffff');
+    });
+    const far = layer(TILE, SH, function(R) {
+      if (reg === 0) {                                    // cerros con casitas de colores
+        hill(R, 60, H0 - 58, 92, 1, '#8a4a5e', '#6d3552'); hill(R, 190, H0 - 44, 84, 1, '#7c4058', '#612d4b');
+        const COL = ['#ff6fae', '#35d0c0', '#ffd23f', '#ff8a3c', '#6fb7ff', '#9be15d', '#f4efe0'];
+        [[60, 58], [190, 44]].forEach(function(q) {
+          for (let row = 0; row < q[1] / 8 - 1; row++) for (let i = -row - 1; i <= row; i++) {
+            if (rnd() < 0.16) continue;
+            const x = q[0] + i * 8 + (row % 2) * 3, y = H0 - q[1] + 10 + row * 8, c = COL[Math.floor(rnd() * COL.length)];
+            R(x, y, 7, 7, c); R(x, y, 7, 1, '#ffffff'); R(x + 6, y, 1, 7, '#00000055'); R(x + 1, y + 2, 2, 2, rnd() < 0.5 ? '#fff6a8' : '#2a1430'); R(x + 4, y + 3, 2, 4, '#2a1430');
+          }
+        });
+        R(60, H0 - 72, 2, 15, '#ffffff'); R(56, H0 - 68, 10, 2, '#ffffff');             // la cruz del cerro
+      } else if (reg === 1) {
+        hill(R, 50, H0 - 96, 78, 1, '#7f8fc9', '#56639f', 20); hill(R, 178, H0 - 80, 80, 1, '#7585c0', '#4f5b97', 16); hill(R, 116, H0 - 62, 60, 1, '#6a78b2', '#48538b', 9);
+      } else {
+        for (let i = 0; i < 26; i++) { const x = i * 10 + rnd() * 5, h = 34 + rnd() * 26; R(x + 5, H0 - h, 2, h, '#0c4438'); disc(R, x + 6, H0 - h, 7 + Math.floor(rnd() * 5), i % 2 ? '#13634b' : '#0f5543'); }
+        R(0, H0 - 34, TILE, 34, '#0f5543');
+      }
+    });
+    const mid = layer(TILE, SH, function(R) {
+      if (reg === 0) {                                    // Lima gris con sus tanques de agua y afiches
+        for (let x = 0, i = 0; x < TILE - 8; i++) {
+          const w = Math.min(TILE - x, 20 + Math.floor(rnd() * 16)), h = 16 + Math.floor(rnd() * 24), c = ['#5a3f7a', '#6b3f73', '#4b3a70'][i % 3];
+          R(x, H0 - h, w, h, c); R(x, H0 - h, w, 1, '#a377b5'); R(x + w - 1, H0 - h, 1, h, '#33244f');
+          for (let y = H0 - h + 4; y < H0 - 8; y += 6) for (let a = x + 3; a < x + w - 4; a += 6) R(a, y, 3, 3, rnd() < 0.45 ? '#ffe27a' : '#372652');
+          if (i % 2) { R(x + 4, H0 - h - 5, 6, 5, '#23202e'); R(x + 5, H0 - h - 5, 1, 4, '#5b5670'); } else { R(x + 6, H0 - h - 6, 1, 6, '#23202e'); R(x + 4, H0 - h - 5, 5, 1, '#23202e'); }
+          if (i % 3 === 0) { R(x + 2, H0 - 11, 14, 9, '#130d10'); R(x + 3, H0 - 10, 12, 2, '#ff2f92'); R(x + 3, H0 - 7, 9, 2, '#3dff8b'); R(x + 3, H0 - 4, 11, 1, '#fff13d'); }
+          x += w;
+        }
+      } else if (reg === 1) {                             // andenes
+        for (let k = 0; k < 6; k++) for (let x = 0; x < TILE; x++) {
+          const top = H0 - 34 + k * 6 + Math.round(Math.sin((x / TILE) * Math.PI * 4 + k * 0.5) * 5);
+          R(x, top, 1, SH - top, k % 2 ? '#4f8f3f' : '#66a84a'); R(x, top, 1, 1, '#b8dd72'); R(x, top + 4, 1, 1, (x + k) % 4 ? '#8a7a62' : '#5f523f');
+        }
+      } else {                                            // río con reflejos
+        R(0, H0 - 16, TILE, 16, '#1c7fa6'); R(0, H0 - 16, TILE, 1, '#8fe3f7');
+        for (let i = 0; i < 34; i++) R(rnd() * TILE, H0 - 14 + rnd() * 12, 5 + rnd() * 8, 1, i % 2 ? '#5cc0dc' : '#fff3a1');
+      }
+    });
+    const P = [['#d8b77c', '#f0d79c', '#b8935a'], ['#6f9a3e', '#9bc455', '#4f7430'], ['#2c7a3a', '#4fae4c', '#1d5a2e']][reg];
+    const Q = [['#4a4658', '#5b566b', '#383446'], ['#9b7a55', '#b8946a', '#7b5e40'], ['#8a5a36', '#a8714a', '#6a4227']][reg];
+    const ground = layer(TILE, SH - H0, function(R) {
+      R(0, 0, TILE, SH, P[0]); R(0, 0, TILE, 1, P[1]);
+      for (let i = 0; i < 90; i++) R(rnd() * TILE, 1 + rnd() * 9, 2, 1, i % 2 ? P[1] : P[2]);
+      R(0, 11, TILE, 1, P[2]); R(0, 12, TILE, SH, Q[0]); R(0, 12, TILE, 1, Q[1]);
+      for (let y = 14; y < SH - H0; y += 3) for (let i = 0; i < 9; i++) R(rnd() * TILE, y, 2 + rnd() * 3, 1, i % 2 ? Q[1] : Q[2]);
+      if (reg === 0) for (let x = 0; x < TILE; x += 32) R(x, 30, 16, 2, '#ffd23f');
+    });
+    const T = [[sprPalm, 14], [sprBusStop, 96], [WORLD.lamp, 150], [sprPalm, 204]], U = [[WORLD.cactus, 20], [regionTrees[1][0], 78], [WORLD.wall, 140], [regionTrees[1][3], 210]],
+      V = [[regionTrees[2][5], 12], [sprBanana, 70], [regionTrees[2][1], 128], [sprBanana, 196]];
+    return { sky: sky, far: far, mid: mid, ground: ground, props: [T, U, V][reg] };
+  }
+
+  function sizeScene() {
+    const Z = Math.max(2, Math.min(6, Math.round(Math.min(innerWidth / 125, innerHeight / 170))));
+    SW = Math.ceil(innerWidth / Z); SH = Math.ceil(innerHeight / Z);
+    sceneCv.width = SW; sceneCv.height = SH;
+    sceneCv.style.width = SW * Z + 'px'; sceneCv.style.height = SH * Z + 'px';
+    roadY = SH - Math.max(34, Math.min(62, Math.round(SH * 0.24)));
+    sg.imageSmoothingEnabled = false;
+    sceneArt = []; sceneDirty = false;
+    scene = newScene();
+    if (calmScene.matches) for (let i = 0; i < 120; i++) stepScene(1 / 30);   // sin animación: una foto con acción
+    drawScene();
+  }
+  window.addEventListener('resize', function() { sceneDirty = true; });
+
+  function sceneCapiX() { return Math.round(SW * (SW > SH ? 0.56 : 0.22)); }
+  function stepScene(dt) {
+    const s = scene, cx = sceneCapiX();
+    s.t += dt; s.x += 34 * dt; s.reg = Math.floor(s.t / SCENE_SECS) % 3;
+    if ((s.spawn -= dt) <= 0) {
+      const list = SCENE_FOES[s.reg];
+      s.foes.push({ k: list[Math.floor(Math.random() * list.length)], x: SW + 16, hp: 4, hit: 0 });
+      s.spawn = 1.7 + Math.random() * 1.3;
+    }
+    s.foes.forEach(function(f) { f.x -= 46 * dt; f.hit -= dt; });
+    const near = s.foes.find(function(f) { return f.x > cx + 10 && f.x < Math.min(SW, cx + 95); });
+    if ((s.fire -= dt) <= 0 && near) { s.shots.push({ x: cx + 12 }); s.fire = 0.32; }
+    s.shots.forEach(function(b) {
+      b.x += 130 * dt;
+      const f = s.foes.find(function(e) { return e.hp > 0 && Math.abs(e.x - b.x) < 8; });
+      if (!f) return;
+      b.dead = true; f.hp--; f.hit = 0.09; f.x += 3;
+      for (let i = 0; i < (f.hp ? 3 : 12); i++) s.bits.push({ x: f.x, y: -10, vx: (Math.random() - 0.4) * 70, vy: -Math.random() * 60 - 10, life: 0.5, col: ['#ff8811', '#ffd32a', '#ffffff'][i % 3] });
+      if (!f.hp) s.bits.push({ x: f.x, y: -12, vx: -34, vy: -70, life: 0.9, coin: true });
+    });
+    s.bits.forEach(function(p) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.life -= dt; if (p.y > 0) { p.y = 0; p.vy *= -0.4; } });
+    s.foes = s.foes.filter(function(f) { return f.hp > 0 && f.x > -30; });
+    s.shots = s.shots.filter(function(b) { return !b.dead && b.x < SW + 10; });
+    s.bits = s.bits.filter(function(p) { return p.life > 0; });
+    if (s.combiX === null) { if ((s.combi -= dt) <= 0) s.combiX = -60; }
+    else if ((s.combiX += 95 * dt) > SW + 20) { s.combiX = null; s.combi = 7 + Math.random() * 6; }
+    if ((s.yell += dt) > 5) { s.yell = 0; nextYell(); }
+  }
+  function drawSceneRegion(reg) {
+    const a = sceneArt[reg] || (sceneArt[reg] = paintSceneRegion(reg)), s = scene;
+    function slide(img, k, y) { for (let x = -Math.floor((s.x * k) % TILE); x < SW; x += TILE) sg.drawImage(img, x, y); }
+    sg.drawImage(a.sky, 0, 0);
+    slide(a.far, 0.18, 0); slide(a.mid, 0.45, 0); slide(a.ground, 1, roadY);
+    const base = -Math.floor(s.x % TILE);
+    for (let x = base - TILE; x < SW + TILE; x += TILE) a.props.forEach(function(p) { half(p[0], x + p[1], roadY + 9); });
+  }
+  function half(img, x, feet, flip) {                     // sprite a la mitad exacta: 1 píxel suyo = 1 píxel de la escena
+    const w = img.width / 2, h = img.height / 2;
+    if (x + w < 0 || x - w > SW) return;
+    x = Math.round(x - w / 2); feet = Math.round(feet);
+    if (!flip) { sg.drawImage(img, x, feet - h, w, h); return; }
+    sg.save(); sg.translate(x + w, feet - h); sg.scale(-1, 1); sg.drawImage(img, 0, 0, w, h); sg.restore();
+  }
+  function shade(x, y, w) { sg.fillStyle = 'rgba(10,6,20,0.35)'; sg.fillRect(Math.round(x - w), y - 1, w * 2, 2); sg.fillRect(Math.round(x - w + 2), y - 2, w * 2 - 4, 4); }
+  function drawScene() {
+    const s = scene, into = s.t % SCENE_SECS, feet = roadY + 23, cx = sceneCapiX();
+    if (s.t > SCENE_SECS && into < 0.9) {                 // cambio de región: cortina escalonada de derecha a izquierda
+      drawSceneRegion((s.reg + 2) % 3);
+      const edge = SW + 24 - (SW + 60) * (into / 0.9);
+      sg.save(); sg.beginPath();
+      for (let y = 0, i = 0; y < SH; y += 8, i++) sg.rect(Math.round(edge) + (i % 4) * 6, y, SW + 80, 8);
+      sg.clip(); drawSceneRegion(s.reg); sg.restore();
+    } else drawSceneRegion(s.reg);
+    s.foes.forEach(function(f) {
+      const fr = walkFrames[f.k], img = fr[Math.floor(s.t * 8) % fr.length], fly = f.k === 'zancudo' ? 6 + Math.round(Math.sin(s.t * 9) * 2) : 0;
+      shade(f.x, feet, 8);
+      if (f.hit > 0) sg.filter = 'brightness(2.2)';
+      half(img, f.x, feet - fly, true);
+      sg.filter = 'none';
+    });
+    const skin = sprCapi[skinId].mandarina, walk = skin[Math.floor(s.t * 9) % 4];
+    shade(cx, feet, 10); half(walk, cx, feet + 1);
+    s.shots.forEach(function(b) { half(sprMandarina, b.x, feet - 6); });
+    s.bits.forEach(function(p) { if (p.coin) half(WORLD.coin, p.x, feet + p.y); else { sg.fillStyle = p.col; sg.fillRect(Math.round(p.x), Math.round(feet + p.y), 1, 1); } });
+    if (s.combiX !== null) { const y = Math.min(SH - 2, feet + 17); shade(s.combiX, y - 1, 22); half(WORLD.combi[Math.floor(s.t * 10) % 2], s.combiX, y + 1 - (Math.floor(s.t * 12) % 2)); }
+  }
+  // Devuelve true mientras se ven los menús de inicio: ahí no hace falta dibujar la partida
+  let sceneOn = true;
+  function menuScene(dt) {
+    const on = gameState === 'title' || gameState === 'facet';
+    if (on !== sceneOn) { sceneOn = on; document.body.classList.toggle('in-menu', on); }
+    if (!on) return false;
+    if (sceneDirty) sizeScene();
+    if (calmScene.matches) return true;
+    scene.acc += dt;
+    if (scene.acc >= 1 / 32) { stepScene(Math.min(0.05, scene.acc)); scene.acc = 0; drawScene(); }
+    return true;
+  }
+
+  // ===== VOLVER: siempre se puede regresar al inicio =====
+  function backToTitle() {
+    resetMotionForMenu();
+    hideAllScreens();
+    gameState = 'title'; duel = null; boss = null; miniBoss = null;
+    [hud, bossBarWrap, miniBossBarWrap, eventBanner].forEach(function(n) { n.style.display = 'none'; });
+    syncBgm(false);
+    refreshSaveUI();
+    screenTitle.classList.add('show');
+    document.getElementById('btn-play').focus({ preventScroll: true });
+    syncSave();
+  }
+  const screenHelp = document.getElementById('screen-help'), quitAsk = document.getElementById('quit-ask'), pauseMain = document.getElementById('pause-main');
+  function askQuit(on) {
+    quitAsk.hidden = !on; pauseMain.hidden = on;
+    if (!on) return;
+    const s = readSave();
+    document.getElementById('quit-text').textContent = s
+      ? 'Pierdes lo avanzado desde el último guardado. Con CONTINUAR vuelves a: ' + saveText(s) + '.'
+      : 'Todavía no hay partida guardada (se guarda al llegar a la Sierra). Si sales ahora, pierdes todo lo avanzado.';
+    document.getElementById('btn-quit-no').focus();
+  }
+  function on(id, fn) { document.getElementById(id).addEventListener('click', fn); }
+  on('btn-mode-back', backToTitle);
+  on('btn-facet-back', openModeScreen);
+  on('btn-go-title', backToTitle);
+  on('btn-quit', function() { askQuit(true); });
+  on('btn-quit-no', function() { askQuit(false); });
+  on('btn-quit-yes', backToTitle);
+  on('btn-help', function() { hideAllScreens(); screenHelp.classList.add('show'); document.getElementById('btn-help-back').focus(); });
+  on('btn-help-back', closeHelp);
+  function closeHelp() { hideAllScreens(); screenTitle.classList.add('show'); document.getElementById('btn-help').focus(); }
+  window.addEventListener('keydown', function(e) {
+    if (e.code !== 'Escape') return;
+    if (screenHelp.classList.contains('show')) closeHelp();
+    else if (screenFacet.classList.contains('show')) openModeScreen();
+    else if (screenMode.classList.contains('show')) backToTitle();
+  });
+
   // ===== MAIN RAF LOOP =====
   let lastTime = performance.now();
   function loop(ts) {
     const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
     lastTime = ts;
     update(dt);
-    render();
+    if (!menuScene(dt)) render();
     if (duel && player && (gameState === 'playing' || gameState === 'pause')) drawDuel();
     requestAnimationFrame(loop);
   }
