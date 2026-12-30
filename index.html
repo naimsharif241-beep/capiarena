@@ -391,6 +391,7 @@
   /* ===== INICIO: portada con la escena de fondo ===== */
   #menu-scene { position: fixed; left: 0; top: 0; z-index: 20; display: none; image-rendering: pixelated; }
   .in-menu #menu-scene { display: block; }
+  #btn-title-music { position: absolute; right: 12px; bottom: 12px; padding: 7px; line-height: 0; } #btn-title-music img { width: 24px; height: 24px; image-rendering: pixelated; }
   .in-menu .overlay { background: rgba(10, 6, 24, 0.5); backdrop-filter: none; }
   .in-menu #screen-title { background: none; align-items: flex-start; padding: clamp(10px, 4.5vh, 44px) 14px 14px; }
   .btn-dark { background: linear-gradient(180deg, #4b3a78, #2a1d4d); }
@@ -546,6 +547,7 @@
     </div>
     <div id="title-yell" aria-hidden="true"></div>
   </div>
+  <button class="hud-btn" id="btn-title-music"></button>
 </div>
 
 <!-- ===== CONTROLES ===== -->
@@ -2054,182 +2056,125 @@
   let musicVol = 0.35, sfxVol = 0.85;
   let musicStep = 0, musicTimer = 0;
 
-  // Custom Regional & Boss Soundtracks (jsDelivr CDN -> GitHub Raw -> local fallback)
-  const BGM_DEFS = {
-    0: { sources: [
-      'https://cdn.jsdelivr.net/gh/naimsharif241-beep/jefe.m4a3@main/costa.m4a',
-      'https://raw.githubusercontent.com/naimsharif241-beep/jefe.m4a3/main/costa.m4a',
-      'costa.m4a'
-    ]},
-    1: { sources: [
-      'https://cdn.jsdelivr.net/gh/naimsharif241-beep/jefe.m4a3@main/sierra.m4a',
-      'https://raw.githubusercontent.com/naimsharif241-beep/jefe.m4a3/main/sierra.m4a',
-      'sierra.m4a'
-    ]},
-    2: { sources: [
-      'https://cdn.jsdelivr.net/gh/naimsharif241-beep/jefe.m4a3@main/selva.m4a',
-      'https://raw.githubusercontent.com/naimsharif241-beep/jefe.m4a3/main/selva.m4a',
-      'selva.m4a'
-    ]},
-    boss: { sources: [
-      'https://cdn.jsdelivr.net/gh/naimsharif241-beep/jefe.m4a3@main/jefe.m4a.m4a',
-      'https://raw.githubusercontent.com/naimsharif241-beep/jefe.m4a3/main/jefe.m4a.m4a',
-      'jefe.m4a'
-    ]}
+  // ===== CANCIONES: vienen dentro de este archivo (etiquetas bgm-*) =====
+  // Una fase dura más que su canción. En vez de llegar al final y empezar de cero, cada canción salta
+  // de un punto a otro donde suena lo mismo, a tiempo con el ritmo, y así sigue sin que se note el corte.
+  // BGM_CUTS: [sale en el segundo, entra en el segundo]; el último salto se repite para siempre.
+  // Si cambias una canción, hay que volver a buscar sus puntos.
+  const BGM_CUTS = {
+    0: [[126.2488, 53.6]],
+    1: [[111.73, 63.73], [86.73, 9.93]],
+    2: [[144.3368, 73.6]],
+    boss: [[145.0776, 49.7]]
   };
-  const bgmPlayers = {};
-  let currentBgmKey = null;
-
-  // Primero suena la canción incluida en este archivo; los enlaces quedan de respaldo
-  Object.keys(BGM_DEFS).forEach(function(key) {
-    const el = document.getElementById('bgm-' + key);
-    if (!el) return;
+  const BGM_BLEND = 0.6;                   // segundos en que se mezclan la salida y la entrada
+  const bgm = {};                          // key -> { bytes, buf, from, to, busy, failed }
+  Object.keys(BGM_CUTS).forEach(function(key) {
+    const el = document.getElementById('bgm-' + key), b = bgm[key] = { bytes: null, buf: null, busy: false, failed: true };
     try {
       const bin = atob(el.textContent.trim()), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      BGM_DEFS[key].sources.unshift(URL.createObjectURL(new Blob([bytes], { type: 'audio/mp4' })));
-      el.textContent = '';
+      b.bytes = bytes; b.failed = false; el.textContent = '';
     } catch (e) {}
   });
 
-  // En celular cada canción debe "desbloquearse" con un toque antes de poder sonar sola
-  let bgmUnlocked = false;
-  function unlockBgm() {
-    if (bgmUnlocked) return;
-    bgmUnlocked = true;
-    Object.keys(bgmPlayers).forEach(function(k) {
-      const entry = bgmPlayers[k], a = entry.audio;
-      if (k === currentBgmKey) return;
-      if (entry.srcIdx < 0) { entry.srcIdx = 0; a.src = entry.sources[0]; a.load(); }
-      a.muted = true;
-      const p = a.play();
-      if (p && p.then) p.then(function() {
-        if (currentBgmKey !== k) { a.pause(); a.currentTime = 0; }
-        a.muted = false;
-      }).catch(function() { a.muted = false; });
-      else a.muted = false;
-    });
-  }
-  document.addEventListener('click', unlockBgm, true);
-
-  function tryPlayEntry(entry) {
-    if (!entry || entry.failed || entry.playPending) return;
-    if (entry.srcIdx < 0) {
-      entry.srcIdx = 0;
-      entry.audio.src = entry.sources[0];
-      entry.audio.load();
+  // Arma la canción ya empalmada: queda un tramo de entrada y otro que se repite
+  function arrangeBgm(b, src, ctx) {
+    const sr = src.sampleRate, X = Math.round(BGM_BLEND * sr);
+    const cuts = BGM_CUTS[b.key].map(function(c) { return [Math.round(c[0] * sr), Math.round(c[1] * sr)]; });
+    let total = X, pos = 0;
+    cuts.forEach(function(c) { total += c[0] - pos; pos = c[1]; });
+    const out = ctx.createBuffer(src.numberOfChannels, total, sr);
+    for (let ch = 0; ch < src.numberOfChannels; ch++) {
+      const d = src.getChannelData(ch), o = out.getChannelData(ch);
+      let at = 0;
+      pos = 0;
+      cuts.forEach(function(c) {
+        const len = c[0] - pos, skip = at ? X : 0;
+        o.set(d.subarray(pos + skip, c[0] + X), at + skip);
+        at += len; pos = c[1];
+        let ab = 0, aa = 1e-9, bb = 1e-9;  // si los dos lados son casi iguales, la mezcla no debe subir de volumen
+        for (let i = 0; i < X; i++) { const p = o[at + i], q = d[pos + i]; ab += p * q; aa += p * p; bb += q * q; }
+        const same = Math.max(0, ab / Math.sqrt(aa * bb));
+        for (let i = 0; i < X; i++) {
+          const a = i / X * Math.PI / 2, u = Math.cos(a), v = Math.sin(a);
+          o[at + i] = (o[at + i] * u + d[pos + i] * v) / Math.sqrt(1 + 2 * same * u * v);
+        }
+      });
     }
-    entry.playPending = true;
-    entry.lastTry = performance.now();
+    b.from = (cuts[cuts.length - 1][1] + X) / sr; b.to = total / sr; b.buf = out;
+  }
+  function loadBgm(key) {
+    const b = bgm[key];
+    if (b.buf || b.busy || b.failed) return;
+    b.busy = true; b.key = key;
+    function bad() { b.busy = false; b.failed = true; }
     try {
-      const p = entry.audio.play();
-      if (p && typeof p.then === 'function') {
-        p.then(function() {
-          entry.playPending = false;
-        }).catch(function(err) {
-          entry.playPending = false;
-          if (err && err.name === 'NotSupportedError') {
-            advanceBgmSource(entry);
-          }
-        });
-      } else {
-        entry.playPending = false;
-      }
-    } catch (e) {
-      entry.playPending = false;
-    }
+      const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      let ctx;
+      try { ctx = new OC(2, 1, 32000); } catch (e) { ctx = new OC(2, 1, 44100); }     // 32 kHz: gasta menos memoria en el celular
+      const p = ctx.decodeAudioData(b.bytes.buffer.slice(0), function(src) {
+        try { arrangeBgm(b, src, ctx); b.busy = false; } catch (e) { bad(); }
+      }, bad);
+      if (p && p.catch) p.catch(function() {});
+    } catch (e) { bad(); }
   }
+  function retryFailedBgm() { Object.keys(bgm).forEach(function(k) { if (bgm[k].bytes) bgm[k].failed = false; }); }
 
-  function advanceBgmSource(entry) {
-    entry.playPending = false;
-    entry.srcIdx++;
-    if (entry.srcIdx < entry.sources.length) {
-      entry.audio.src = entry.sources[entry.srcIdx];
-      entry.audio.load();
-      if (currentBgmKey === entry.key && musicOn && musicVol > 0) {
-        tryPlayEntry(entry);
-      }
-    } else {
-      entry.failed = true;
-    }
+  let song = null, songPos = {};           // songPos recuerda dónde se quedó al pausar
+  function playSong(key) {
+    const b = bgm[key], at = songPos[key] || 0, now = audioCtx.currentTime;
+    songPos = {};
+    const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+    src.buffer = b.buf; src.loop = true; src.loopStart = b.from; src.loopEnd = b.to;
+    g.gain.setValueAtTime(0, now);
+    src.connect(g); g.connect(audioCtx.destination);
+    src.start(now, at);
+    song = { key: key, src: src, g: g, t0: now - at, from: b.from, to: b.to, vol: -1 };
   }
-
-  function retryFailedBgm() {
-    Object.keys(bgmPlayers).forEach(function(k) {
-      const entry = bgmPlayers[k];
-      if (entry.failed) {
-        entry.failed = false;
-        entry.srcIdx = -1;
-        entry.playPending = false;
-        entry.lastTry = 0;
-      }
-    });
+  function stopSong(remember) {
+    if (!song) return;
+    const now = audioCtx.currentTime;
+    let at = now - song.t0;
+    if (at >= song.to) at = song.from + (at - song.from) % (song.to - song.from);
+    songPos = {};
+    if (remember) songPos[song.key] = at;
+    song.g.gain.cancelScheduledValues(now);
+    song.g.gain.setTargetAtTime(0, now, 0.12);
+    song.src.stop(now + 0.8);
+    song = null;
   }
-
-  Object.keys(BGM_DEFS).forEach(function(key) {
-    const def = BGM_DEFS[key];
-    const audio = new Audio();
-    audio.loop = true;
-    audio.preload = 'none';
-    audio.setAttribute('playsinline', '');
-    audio.volume = 0.15;
-    const entry = {
-      key: key, audio: audio, sources: def.sources,
-      srcIdx: -1, failed: false, playPending: false, lastTry: 0
-    };
-    audio.addEventListener('error', function() {
-      if (entry.srcIdx >= 0 && !entry.failed) {
-        advanceBgmSource(entry);
-      }
-    });
-    audio.addEventListener('playing', function() {
-      entry.playPending = false;
-      entry.failed = false;
-    });
-    bgmPlayers[key] = entry;
-  });
+  function restartBgm() { stopSong(false); songPos = {}; }
 
   function getDesiredBgmKey() {
     if (gameState === 'title' || gameState === 'facet' || gameState === 'pause' || gameState === 'gameover') return null;
-    if (boss) return 'boss';
+    if (gameState === 'travel') return String(travelDest);              // la canción nueva ya entra durante el viaje
+    if (gameState === 'allyPick') return String(bossDuoIdx);
+    if (boss || pendingSecondBossTimer > 0) return 'boss';              // entre los dos jefes del dúo no se corta
     return String(regionIndex);
   }
+  // Se prepara antes de que haga falta, y se suelta lo que ya no se usará
+  function nextBgmKey(key) {
+    if (gameState === 'facet') return '0';
+    if (key === 'boss') return bossSubStep === 1 && bossDuoIdx < 2 ? String(bossDuoIdx + 1) : null;
+    return key && nextBossTime - elapsed < 30 ? 'boss' : null;
+  }
 
-  function syncBgm(resetTrack) {
-    const desiredKey = (musicOn && musicVol > 0) ? getDesiredBgmKey() : null;
-    if (desiredKey !== currentBgmKey) {
-      if (currentBgmKey && bgmPlayers[currentBgmKey]) {
-        const prevEntry = bgmPlayers[currentBgmKey];
-        prevEntry.playPending = false;
-        if (!prevEntry.audio.paused) prevEntry.audio.pause();
-        if (currentBgmKey === 'boss' || desiredKey !== null) {
-          try { prevEntry.audio.currentTime = 0; } catch (e) {}
-        }
-      }
-      currentBgmKey = desiredKey;
+  function syncBgm() {
+    const on = musicOn && musicVol > 0, key = getDesiredBgmKey(), next = nextBgmKey(key);
+    if (on) {
+      if (key) Object.keys(bgm).forEach(function(k) { if (k !== key && k !== next) bgm[k].buf = null; });
+      if (key) loadBgm(key);
+      if (next && (!key || bgm[key].buf)) loadBgm(next);
     }
-    if (!desiredKey) {
-      Object.keys(bgmPlayers).forEach(function(k) {
-        bgmPlayers[k].playPending = false;
-        const a = bgmPlayers[k].audio;
-        if (!a.paused) a.pause();
-      });
-      return;
-    }
-    const entry = bgmPlayers[desiredKey];
-    if (!entry || entry.failed) return;
-    if (entry.srcIdx < 0) {
-      entry.srcIdx = 0;
-      entry.audio.src = entry.sources[0];
-      entry.audio.load();
-    }
-    if (resetTrack && entry.audio.readyState >= 1) {
-      try { entry.audio.currentTime = 0; } catch (e) {}
-    }
-    const baseVol = (gameState === 'playing') ? 0.44 : 0.18;
-    entry.audio.volume = Math.min(1, Math.max(0, baseVol * musicVol));
-    if (entry.audio.paused && !entry.playPending && (resetTrack || performance.now() - entry.lastTry > 1200)) {
-      tryPlayEntry(entry);
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    if (song && (!on || song.key !== key)) stopSong(!on || !key);
+    if (!on || !key) return;
+    if (!song) { if (!bgm[key].buf) return; playSong(key); }
+    const vol = Math.min(1, (gameState === 'playing' ? 0.44 : 0.18) * musicVol);
+    if (vol !== song.vol) {
+      song.g.gain.setTargetAtTime(vol, audioCtx.currentTime, song.vol < 0 ? 0.04 : 0.15);
+      song.vol = vol;
     }
   }
 
@@ -2238,10 +2183,17 @@
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) audioCtx = new AC();
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx && audioCtx.state !== 'running' && !document.hidden) { const p = audioCtx.resume(); if (p && p.catch) p.catch(function() {}); }
     } catch (e) {}
   }
+  // El navegador no deja sonar nada hasta el primer toque, clic o tecla
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function(ev) { document.addEventListener(ev, ensureAudio, true); });
+  document.addEventListener('visibilitychange', function() {            // al cambiar de pestaña o de app, silencio
+    if (!document.hidden) ensureAudio();
+    else if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
+  });
 
   function playTone(freq, dur, type, vol, slide) {
     if (!sfxOn || !audioCtx || sfxVol <= 0) return;
@@ -2289,11 +2241,11 @@
   };
 
   function tickMusic(dt) {
-    syncBgm(false);
+    syncBgm();
     if (!musicOn || !audioCtx || (gameState !== 'playing' && gameState !== 'travel')) return;
-    const activeKey = boss ? 'boss' : String(regionIndex);
-    if (bgmPlayers[activeKey] && !bgmPlayers[activeKey].failed) return;
-    const track = boss ? TRACKS.boss : TRACKS[regionIndex];
+    const activeKey = getDesiredBgmKey();
+    if (!bgm[activeKey].failed) return;                                  // la melodía de 16 bits es solo el respaldo
+    const track = TRACKS[activeKey];
     musicTimer -= dt;
     if (musicTimer <= 0) {
       musicTimer = track.tempo;
@@ -2553,7 +2505,7 @@
   canvas.addEventListener('touchstart', function(e) {
     if (gameState !== 'playing') return;
     ensureAudio();
-    syncBgm(false);
+    syncBgm();
     const t = e.changedTouches[0];
     joy.active = true; joy.id = t.identifier;
     joy.sx = t.clientX; joy.sy = t.clientY;
@@ -2738,7 +2690,7 @@
     hudFacet.textContent = (skinId === 'rey' ? '👑 ' : '') + FRUITS[facet].hud;
     hud.style.display = 'flex';
     gameState = 'playing';
-    syncBgm(true);
+    restartBgm();
     updateHUD();
   }
 
@@ -2983,7 +2935,7 @@
     hideAllScreens();
     gameState = 'bossIntro';
     screenBoss.classList.add('show');
-    syncBgm(true);
+    syncBgm();
     sfxFanfare();
     updateHUD();
   }
@@ -3025,7 +2977,6 @@
     hazards = []; arena = null; duel = null; combis = [];
     boss = null;
     bossBarWrap.style.display = 'none';
-    syncBgm(false);
     sfxFanfare();
 
     if (defeatedId === 'alberto' && !tongo) {
@@ -3096,7 +3047,7 @@
     hudRegion.textContent = rc.emoji + ' ' + rc.name;
     hideAllScreens();
     gameState = 'playing';
-    syncBgm(true);
+    syncBgm();
     if (saveOk) showBanner('PARTIDA GUARDADA', 'Si sales, vuelves aquí con CONTINUAR', 3.0, '#7bed9f');
     saveOk = false;
   }
@@ -5563,7 +5514,7 @@
     btn.addEventListener('click', function() { pickSkin(id); });
   });
   pickSkin(skinId);
-  document.getElementById('btn-boss-fight').addEventListener('click', function() { ensureAudio(); retryFailedBgm(); hideAllScreens(); gameState = 'playing'; syncBgm(true); });
+  document.getElementById('btn-boss-fight').addEventListener('click', function() { ensureAudio(); retryFailedBgm(); hideAllScreens(); gameState = 'playing'; syncBgm(); });
   document.getElementById('btn-pick-miku').addEventListener('click', function() { chooseAlly('miku'); });
   document.getElementById('btn-pick-teto').addEventListener('click', function() { chooseAlly('teto'); });
   document.getElementById('btn-resume').addEventListener('click', togglePause);
@@ -5574,11 +5525,30 @@
 
   btnMusic.addEventListener('click', function() {
     ensureAudio();
-    musicOn = !musicOn;
-    if (musicOn) retryFailedBgm();
-    btnMusic.textContent = musicOn ? '🎵' : '🔇';
-    syncBgm(musicOn);
+    setMusic(!musicOn);
   });
+  const btnTitleMusic = document.getElementById('btn-title-music');
+  function setMusic(v) {
+    musicOn = v;
+    if (v) retryFailedBgm();
+    try { localStorage.setItem('capi_musica', v ? '1' : '0'); } catch (e) {}
+    showMusic();
+    syncBgm();
+  }
+  function showMusic() {
+    btnMusic.textContent = musicOn ? '🎵' : '🔇';
+    btnTitleMusic.innerHTML = icon(musicOn ? 'musica' : 'musica_no');
+    btnTitleMusic.setAttribute('aria-label', musicOn ? 'Quitar la música' : 'Poner la música');
+    btnTitleMusic.title = btnTitleMusic.getAttribute('aria-label');
+  }
+  ICON_DRAW.musica = function(R) {
+    R(8, 3, 12, 4, '#ffd32a'); R(8, 3, 12, 1, '#fff0a8'); R(8, 7, 2, 11, '#ffd32a'); R(18, 7, 2, 9, '#ffd32a');
+    R(4, 16, 6, 5, '#ffd32a'); R(14, 14, 6, 5, '#ffd32a'); R(5, 17, 2, 1, '#fff0a8'); R(15, 15, 2, 1, '#fff0a8');
+  };
+  ICON_DRAW.musica_no = function(R, E) { ICON_DRAW.musica(R, E); for (let i = 0; i < 20; i++) R(2 + i, 2 + i, 3, 2, '#ff4757'); };
+  try { musicOn = localStorage.getItem('capi_musica') !== '0'; } catch (e) {}
+  showMusic();
+  btnTitleMusic.addEventListener('click', function() { ensureAudio(); setMusic(!musicOn); });
   btnSfx.addEventListener('click', function() {
     ensureAudio();
     sfxOn = !sfxOn;
@@ -5593,7 +5563,7 @@
     ensureAudio();
     musicVol = Number(volMusicSlider.value) / 100;
     volMusicVal.textContent = volMusicSlider.value + '%';
-    syncBgm(false);
+    syncBgm();
   });
   volSfxSlider.addEventListener('input', function() {
     ensureAudio();
@@ -5618,7 +5588,7 @@
     sfxCoin();
     hideAllScreens();
     gameState = 'playing';
-    syncBgm(false);
+    syncBgm();
     updateHUD();
   });
   document.getElementById('btn-bribe-later').addEventListener('click', function() {
@@ -6659,6 +6629,10 @@
   };
   document.querySelectorAll('[data-icon]').forEach(function(p) { p.insertAdjacentHTML('afterbegin', icon(p.dataset.icon)); });
   const NEWS = [
+    { id: '2026-12-30b', date: '30 de diciembre de 2026', title: 'Que no pare la música', items: [
+      { icon: 'musica', name: 'Canciones sin cortes', text: 'La música ya <b>no se reinicia</b> a mitad de la fase ni entre los dos jefes: sigue de largo, como pollada hasta el amanecer.' },
+      { icon: 'ally', name: 'El inicio ahora suena', text: 'Cumbia suave con olas, viento andino o pájaros de la selva, <b>según por dónde pasee Capi</b>. Se apaga con el botón de la nota musical.' }
+    ] },
     { id: '2026-12-30', date: '30 de diciembre de 2026', title: 'Inicio nuevo, con calle', items: [
       { icon: 'pincel', name: 'Portada viva', text: 'Capi recorre la <b>Costa, la Sierra y la Selva</b> repartiendo mandarinazos mientras eliges qué hacer.' },
       { icon: 'mando', name: 'Ya puedes regresar', text: 'Hay botón para <b>volver al inicio</b> al elegir modo, en la pausa y al terminar la partida.' }
@@ -7727,13 +7701,114 @@
     return true;
   }
 
+  // ===== SONIDO DEL INICIO =====
+  // Cumbia tranquila hecha con el propio navegador, más el ambiente de la región que se ve detrás:
+  // olas y gaviotas en la Costa, viento y campanitas en la Sierra, grillos y pájaros en la Selva.
+  const LOUNGE = {
+    step: 0.17,                            // una semicorchea; 16 por compás
+    chords: [[0, 3, 7], [0, 3, 7], [3, 7, 10], [-2, 2, 5], [0, 3, 7], [-4, 0, 3], [-5, -1, 2], [0, 3, 7]],
+    lead: ['0 . 3 5 7 . 5 3', '0 . -2 0 . . . .', '3 . 7 . 10 . 7 5', '5 . 2 . -2 . . .', '0 . 3 5 7 . 10 7', '8 . 7 5 3 . 5 .', '7 . 5 3 2 . -1 .', '0 . . . . . . .'].map(function(b) { return b.split(' '); }),
+    rest: [2, 3, 6]                        // en la segunda vuelta la melodía descansa en estos compases
+  };
+  let lounge = null;
+  function startLounge() {
+    const c = audioCtx, t = c.currentTime, L = { n: 0, next: t + 0.15, bird: t + 3, reg: -1, amb: [], srcs: [], combi: false, vol: -1 };
+    function gain(v, to) { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; }
+    function filter(type, f, q, to) { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; }
+    function lfo(freq, depth, param) { const o = c.createOscillator(), g = gain(depth, param); o.frequency.value = freq; o.connect(g); o.start(t); L.srcs.push(o); }
+    L.out = gain(0, c.destination);
+    const len = c.sampleRate * 3;
+    L.noise = c.createBuffer(1, len, c.sampleRate);
+    const d = L.noise.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const hiss = c.createBufferSource(); hiss.buffer = L.noise; hiss.loop = true; hiss.start(t); L.srcs.push(hiss);
+    for (let r = 0; r < 3; r++) L.amb.push(gain(0, L.out));
+    const sea = gain(0.16, L.amb[0]); hiss.connect(filter('lowpass', 480, 0.4, sea)); lfo(0.12, 0.11, sea.gain);
+    const foam = gain(0.012, L.amb[0]); hiss.connect(filter('highpass', 2600, 0.4, foam)); lfo(0.12, 0.011, foam.gain);
+    const wind = filter('bandpass', 420, 3, gain(0.2, L.amb[1])); hiss.connect(wind); lfo(0.09, 170, wind.frequency); lfo(0.23, 60, wind.frequency);
+    const bugs = gain(0.05, L.amb[2]); hiss.connect(filter('bandpass', 4300, 14, bugs)); lfo(17, 0.05, bugs.gain);
+    L.echo = c.createDelay(1); L.echo.delayTime.value = LOUNGE.step * 3;
+    const back = gain(0.36, L.echo); L.echo.connect(back); L.echo.connect(gain(0.5, L.out));
+    lounge = L;
+  }
+  function stopLounge() {
+    const L = lounge, t = audioCtx.currentTime;
+    lounge = null;
+    L.out.gain.setTargetAtTime(0, t, 0.15);
+    L.srcs.forEach(function(s) { s.stop(t + 1); });
+    setTimeout(function() { L.out.disconnect(); }, 1500);
+  }
+  function hz(semi) { return 440 * Math.pow(2, semi / 12); }
+  // Una nota: onda, frecuencia, inicio, duración, volumen y, si hace falta, ataque, brillo, vibrato, frecuencia final y eco
+  function loungeNote(wave, f, t, dur, vol, o) {
+    const c = audioCtx, n = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+    o = o || {};
+    n.type = wave; n.frequency.setValueAtTime(f, t);
+    if (o.to) n.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    lp.type = 'lowpass'; lp.frequency.value = o.lp || 1800;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (o.at || 0.008));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (o.vib) {
+      const v = c.createOscillator(), vg = c.createGain();
+      v.frequency.value = 5.5; vg.gain.value = f * o.vib; v.connect(vg); vg.connect(n.frequency); v.start(t); v.stop(t + dur);
+    }
+    n.connect(lp); lp.connect(g); g.connect(lounge.out);
+    if (o.echo) g.connect(lounge.echo);
+    n.start(t); n.stop(t + dur + 0.02);
+  }
+  function loungeScrape(t, dur, vol) {     // güiro
+    const c = audioCtx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = lounge.noise; f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 1.4;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(lounge.out); s.start(t, Math.random() * 2, dur + 0.02);
+  }
+  function loungeStep(n, t, reg) {
+    const S = LOUNGE.step, k = n % 16, bar = Math.floor(n / 16) % 8, ch = LOUNGE.chords[bar], second = Math.floor(n / 128) % 2 === 1;
+    if (k === 0) loungeNote('triangle', hz(ch[0] - 24), t, S * 5, 0.3, { lp: 700 });
+    if (k === 8) loungeNote('triangle', hz(ch[0] - 24), t, S * 3, 0.24, { lp: 700 });
+    if (k === 12) loungeNote('triangle', hz(ch[2] - 24), t, S * 3.5, 0.26, { lp: 700 });
+    if (k % 4 === 0) loungeScrape(t, 0.13, 0.035); else if (k % 4 > 1) loungeScrape(t, 0.05, 0.022);
+    if (k % 4 === 2) ch.forEach(function(s) { loungeNote('square', hz(s - 12), t, S * 1.2, 0.022, { lp: 1300 }); });
+    if (k % 2 || (second && LOUNGE.rest.indexOf(bar) >= 0)) return;
+    const bits = LOUNGE.lead[bar], v = bits[k / 2];
+    if (v === '.') return;
+    let hold = 1;
+    while (k / 2 + hold < 8 && bits[k / 2 + hold] === '.' && hold < 4) hold++;
+    const f = hz(Number(v)), dur = S * 2 * hold;
+    if (reg === 0) loungeNote('sawtooth', f, t, dur + 0.25, 0.085, { lp: 1700, vib: 0.004, echo: true });
+    else if (reg === 1) { loungeNote('triangle', f, t, dur + 0.08, 0.15, { at: 0.05, lp: 3000, vib: 0.008, echo: true }); loungeNote('sine', f * 2, t, dur, 0.02, { at: 0.07, lp: 4000 }); }
+    else loungeNote('square', f, t, dur + 0.15, 0.055, { lp: 1500, vib: 0.012, echo: true });
+  }
+  function loungeCritter(reg, t) {         // un sonido suelto de la región
+    if (reg === 0) for (let i = 0; i < 3; i++) loungeNote('triangle', 1500 - i * 90, t + i * 0.3, 0.24, 0.022, { at: 0.05, to: 950, lp: 2500 });
+    else if (reg === 1) [0, 0.22, 0.62].forEach(function(d, i) { loungeNote('sine', [1568, 1319, 1568][i], t + d, 0.7, 0.03, { lp: 5000 }); });
+    else { const f = 2100 + Math.random() * 900; for (let i = 0; i < 5; i++) loungeNote('sine', f, t + i * 0.11, 0.08, 0.03, { at: 0.02, to: f * 1.35, lp: 6000, echo: true }); }
+  }
+  function tickLounge() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const on = musicOn && musicVol > 0 && (gameState === 'title' || gameState === 'facet');
+    if (!on) { if (lounge) stopLounge(); return; }
+    if (!lounge) startLounge();
+    const L = lounge, now = audioCtx.currentTime, reg = scene ? scene.reg : 0;
+    const vol = Math.min(2, musicVol * 2.5);
+    if (vol !== L.vol) { L.out.gain.setTargetAtTime(vol, now, L.vol < 0 ? 0.5 : 0.1); L.vol = vol; }
+    if (reg !== L.reg) { L.reg = reg; L.amb.forEach(function(g, i) { g.gain.setTargetAtTime(i === reg ? 1 : 0, now, 0.5); }); }
+    if (L.next < now) L.next = now + 0.05;                               // si la página se trabó, no se amontonan las notas
+    while (L.next < now + 0.3) { loungeStep(L.n++, L.next, reg); L.next += LOUNGE.step; }
+    if (now > L.bird) { loungeCritter(reg, now + 0.05); L.bird = now + 5 + Math.random() * 5; }
+    const combi = !!scene && scene.combiX !== null;                      // la combi que pasa toca su claxon
+    if (combi && !L.combi) [0, 0.2].forEach(function(d) { [392, 494].forEach(function(f) { loungeNote('square', f, now + 0.25 + d, d ? 0.3 : 0.13, 0.03, { lp: 1400 }); }); });
+    L.combi = combi;
+  }
+
   // ===== VOLVER: siempre se puede regresar al inicio =====
   function backToTitle() {
     resetMotionForMenu();
     hideAllScreens();
     gameState = 'title'; duel = null; boss = null; miniBoss = null;
     [hud, bossBarWrap, miniBossBarWrap, eventBanner].forEach(function(n) { n.style.display = 'none'; });
-    syncBgm(false);
+    syncBgm();
     refreshSaveUI();
     screenTitle.classList.add('show');
     document.getElementById('btn-play').focus({ preventScroll: true });
@@ -7772,12 +7847,15 @@
     const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
     lastTime = ts;
     update(dt);
-    if (!menuScene(dt)) render();
+    const inMenu = menuScene(dt);
+    tickLounge();
+    if (!inMenu) render();
     if (duel && player && (gameState === 'playing' || gameState === 'pause')) drawDuel();
     requestAnimationFrame(loop);
   }
 
   resizeCanvas();
+  ensureAudio();
   requestAnimationFrame(loop);
 })();
 </script>
