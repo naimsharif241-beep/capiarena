@@ -389,6 +389,7 @@
   .card:focus-visible, .skin-btn:focus-visible, .btn-arcade:focus-visible, .hud-btn:focus-visible, #table-tabs button:focus-visible, .nick-form input:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
   @media (max-height: 430px) {   /* celular echado: que los botones entren sin deslizar */
     .panel { max-height: 95vh; padding-top: 2px; padding-bottom: 2px; }
+    #screen-upgrade .sub-arcade { margin-bottom: 4px; } #screen-upgrade #btn-haggle { padding: 4px 14px; margin: 2px; }
     #screen-boss .portrait-box { margin-bottom: 4px; } #screen-boss .title-arcade { margin-bottom: 2px; } #screen-boss .quote-box { padding: 4px 10px; margin: 4px 0; font-size: 14px; }
   }
   .news-wrap { position: relative; display: block; }
@@ -413,6 +414,8 @@
   #title-yell { margin-top: 14px; padding: 7px 10px; background: #fff13d; color: #12060f; font: 400 10px/1.4 'Press Start 2P', monospace; text-align: center; transform: rotate(-3deg); box-shadow: 0 0 0 3px #12060f, 5px 6px 0 #ff2f92; }
   .back-row { position: sticky; bottom: -6px; z-index: 2; padding: 2px 0 6px; background: #161e19; }   /* siempre a la vista, aunque haya que deslizar */
   .back-row .btn-arcade { padding: 10px 18px; }
+  #btn-haggle img { width: 24px; height: 24px; image-rendering: pixelated; }
+  #btn-haggle:disabled { cursor: not-allowed; filter: grayscale(0.8) brightness(0.75); }   /* sin opacidad: el precio se tiene que leer */
   #quit-ask[hidden], #pause-main[hidden] { display: none; }
   #quit-ask b { font: 800 20px/1.3 'Nunito', system-ui, sans-serif; color: #ffd32a; }
   #quit-ask p { margin: 6px auto 10px; max-width: 400px; font: 600 15px/1.45 'Nunito', system-ui, sans-serif; color: #e6f2ea; }
@@ -629,6 +632,7 @@
     <div class="title-arcade" style="font-size:15px;">⭐ ¡SUBISTE DE NIVEL!</div>
     <div class="sub-arcade" id="upgrade-sub">Elige 1 de las 4 mejoras:</div>
     <div class="grid-2 stack" id="upgrade-grid"></div>
+    <div class="back-row" id="haggle-row"><button type="button" class="btn-arcade btn-orange" id="btn-haggle"></button></div>
   </div>
 </div>
 
@@ -833,6 +837,7 @@
 
   const upgradeSub = document.getElementById('upgrade-sub');
   const upgradeGrid = document.getElementById('upgrade-grid');
+  const haggleRow = document.getElementById('haggle-row'), btnHaggle = document.getElementById('btn-haggle');
   const evoTitle = document.getElementById('evo-title');
   const evoSub = document.getElementById('evo-sub');
   const evoGrid = document.getElementById('evo-grid');
@@ -2719,7 +2724,7 @@
       xp: 0, xpFrac: 0, xpNext: 15, level: 1,
       facet: facet, skin: skinId, facing: 1, anim: 0,
       invuln: 0, slowTimer: 0, antiHeal: 0, ampayTimer: 0, feTimer: 0, susyDmgTimer: 0, fireCd: 0.2, orbitAngle: 0, bombCd: 5.5,
-      burstCount: 0, orbitPulseCd: [0, 0, 0, 0, 0],
+      haggles: 0, burstCount: 0, orbitPulseCd: [0, 0, 0, 0, 0],
       evolutions: {},
       upgrades: { damage:0, firerate:0, multishot:0, speed:0, maxhp:0, orbit:0, xpboost:0, pollojb:0, ally:0, tongo:0, labia:0, finta:0, cerros:0, combi:0, yapeo:0, viveza:0 },
       buffs: { burn:false, shields:0, fireBonus:0, spdBonus:0, crit:0, bombs:false, revive:false, windImmune:false, dmgBonus:0, cdHaste:0 }
@@ -2769,8 +2774,30 @@
     gameState = 'upgrade';
     hideAllScreens();
     sfxFanfare();
-    upgradeSub.textContent = 'Nivel ' + player.level + ' • Elige tu mejora, causa';
+    upgradeSub.textContent = 'Nivel ' + player.level + ' • Tienes S/ ' + soles + ' • Elige tu mejora, causa';
+    dealUpgrades([]);
+  }
 
+  // Regateo: pagas Soles y cambian las cartas. El precio sube con cada regateo y no baja en toda la partida
+  const HAGGLE_LINES = ['«Ya pues, casera, algo mejorcito.»', '«¿Y no tiene otro modelito?»', '«Al frente me lo dejan más barato.»', '«Soy cliente, no turista.»', '«Me voy, ah… ya, ya, regrese.»'];
+  function hagglePrice() { return Math.round(10 * Math.pow(1.5, player.haggles)); }
+  function haggle() {
+    const price = hagglePrice();
+    if (gameState !== 'upgrade' || soles < price) return;
+    soles -= price;
+    player.haggles++;
+    sfxCoin();
+    upgradeSub.textContent = HAGGLE_LINES[(player.haggles - 1) % HAGGLE_LINES.length];
+    dealUpgrades(upgradeShown);
+    haggleRow.parentNode.scrollTop = 0;
+    updateHUD();
+  }
+  btnHaggle.addEventListener('click', haggle);
+  btnHaggle.addEventListener('keydown', function(e) { if (e.repeat) e.preventDefault(); });   // dejar Enter apretado no gasta todo
+  let upgradeShown = [];
+
+  // Reparte hasta 4 cartas. Las evoluciones listas salen siempre; las de "avoid" solo si no alcanzan otras
+  function dealUpgrades(avoid) {
     const evoPool = Object.keys(EVOS).filter(function(k) {
       return !player.evolutions[k] && player.upgrades[k] >= UPGRADES.find(function(u) { return u.id === k; }).max;
     }).map(function(k) {
@@ -2787,11 +2814,14 @@
     evoPool.forEach(function(eu) {
       if (picks.length < 4) picks.push(eu);
     });
-    const copy = pool.slice();
-    while (picks.length < 4 && copy.length > 0) {
-      const idx = Math.floor(Math.random() * copy.length);
-      picks.push(copy.splice(idx, 1)[0]);
-    }
+    const free = 4 - picks.length;
+    [pool.filter(function(u) { return avoid.indexOf(u.id) < 0; }), pool.filter(function(u) { return avoid.indexOf(u.id) >= 0; })].forEach(function(copy) {
+      while (picks.length < 4 && copy.length > 0) {
+        const idx = Math.floor(Math.random() * copy.length);
+        picks.push(copy.splice(idx, 1)[0]);
+      }
+    });
+    upgradeShown = picks.map(function(u) { return u.id; });
     upgradeGrid.innerHTML = '';
     if (picks.length === 0) {
       healPlayer(player.maxHp); soles += 15;
@@ -2810,6 +2840,10 @@
       }
       upgradeGrid.appendChild(card);
     });
+    const price = hagglePrice(), short = price - soles;
+    haggleRow.hidden = free <= 0 || pool.length <= free;      // no queda ninguna carta distinta que ofrecer
+    btnHaggle.disabled = short > 0;
+    btnHaggle.innerHTML = icon('regateo') + '<span>' + (short > 0 ? 'REGATEAR: FALTAN S/ ' + short : 'REGATEAR POR S/ ' + price) + '</span>';
     screenUpgrade.classList.add('show');
   }
 
@@ -6696,8 +6730,16 @@
   ICON_DRAW.celular = function(R) {
     R(6, 1, 12, 22, '#5c6773'); R(6, 1, 1, 22, '#c7d0d9'); R(8, 4, 8, 14, '#2f9fe0'); R(8, 4, 8, 3, '#9fdcff'); R(11, 20, 2, 2, '#ffd32a');
   };
+  ICON_DRAW.regateo = function(R, E) {      // moneda de un sol entre dos flechas
+    R(1, 3, 15, 3, '#4cd964'); R(1, 3, 3, 8, '#4cd964'); for (let i = 0; i < 5; i++) R(16 + i, i, 1, 9 - i * 2, '#4cd964');
+    R(8, 18, 15, 3, '#4cd964'); R(20, 13, 3, 8, '#4cd964'); for (let i = 0; i < 5; i++) R(7 - i, 15 + i, 1, 9 - i * 2, '#4cd964');
+    E(12, 12, 4.5, 4.5, '#ffd32a'); R(11, 9, 2, 6, '#8a4b23');
+  };
   document.querySelectorAll('[data-icon]').forEach(function(p) { p.insertAdjacentHTML('afterbegin', icon(p.dataset.icon)); });
   const NEWS = [
+    { id: '2027-01-01b', date: '1 de enero de 2027', title: 'Sin llorar no hay rebaja', items: [
+      { icon: 'regateo', name: 'Regatea tus mejoras', text: '¿No te gustan las cuatro? Paga unos <b>Soles</b> al subir de nivel y te sacan <b>otras</b>. Cada regateo sale <b>más caro</b>.' }
+    ] },
     { id: '2027-01-01', date: '1 de enero de 2027', title: 'Llegó el postre', items: [
       { icon: 'fresa', name: 'Fresas con crema', text: 'Cuarta opción al empezar: cada fresa embarra al enemigo y <b>a la cuarta revienta</b>. Los jefes ya pidieron babero.' }
     ] },
