@@ -43,7 +43,7 @@ service cloud.firestore {
         return mode in ['facil', 'normal', 'dificil', 'luis']
           && d.keys().hasOnly(['nick', 'score', 'bosses', 'time', 'level', 'facet'])
           && d.nick == getAfter(/databases/$(db)/documents/jugadores/$(id)).data.nick
-          && d.facet in ['mandarina', 'sandia', 'papa']
+          && d.facet in ['mandarina', 'sandia', 'papa', 'fresa']
           && d.level is int && d.level >= 1 && d.level <= 200
           && d.bosses is int && d.bosses >= 0 && d.bosses <= 6
           && d.time is int && d.time >= 0 && d.time <= 14400

@@ -244,6 +244,10 @@
   .skin-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .skin-pic { height: 60px; display: flex; align-items: flex-end; }
   .skin-pic canvas { image-rendering: pixelated; }
+  #screen-facet .skin-btn { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-content: center; text-align: left; }   /* en fila, para que entren las cuatro frutas */
+  #screen-facet .skin-pic { grid-row: span 2; height: 56px; }
+  #screen-facet .skin-btn b { align-self: end; } #screen-facet .skin-btn small { align-self: start; }
+  @media (max-width: 520px) { #screen-facet .sub-arcade { display: none; } #screen-facet .skin-btn { font-size: 14px; } #screen-facet .stack { gap: 6px; margin: 8px 0; } }
   .card-evo { background: linear-gradient(135deg, #5a4512, #221906 75%); animation: evoGlow 1s infinite alternate; }
   @keyframes evoGlow { from { filter: brightness(1); } to { filter: brightness(1.22); } }
   .card-ico {
@@ -468,7 +472,7 @@
   const INK = '#070b08', WHITE = '#ffffff';
   function raised(c) { return [[INK, INK], [mix(c, WHITE, 0.6), mix(c, INK, 0.5)], [c, c]]; }
   function mini(c) { return raised(c).concat([[mix(c, INK, 0.5), mix(c, WHITE, 0.6)], [INK, INK]]); }
-  const CARDS = { '': '#7bed9f', '-orange': '#ff9f43', '-watermelon': '#ff6b81', '-rare': '#2fe0e1', '-papa': '#d9a860', '-jb': '#ffd32a', '-xp': '#82adff', '-shop': '#ff9ff3', '-evo': '#ffd32a' };
+  const CARDS = { '': '#7bed9f', '-orange': '#ff9f43', '-watermelon': '#ff6b81', '-rare': '#2fe0e1', '-papa': '#d9a860', '-fresa': '#ffb8cc', '-jb': '#ffd32a', '-xp': '#82adff', '-shop': '#ff9ff3', '-evo': '#ffd32a' };
   let css = frame('.panel', raised('#f5d76e').concat([['#8a6a1c', '#fff0b0'], ['#4e6b54', '#4e6b54']]), 3, 2);
   css += frame('.panel.travel16', [['#101020', '#101020'], ['#7f9be8', '#24397a'], ['#3858b8', '#3858b8'], ['#f8f8f8', '#b9c2dc'], ['#101020', '#101020']], 3, 2);
   Object.keys(CARDS).forEach(function(k) { css += '.card' + k + '{--c:' + CARDS[k] + '}' + frame('.card' + k, raised(CARDS[k]).concat([[INK, INK]]), 2, 1); });
@@ -605,6 +609,13 @@
         <div class="card-body">
           <div class="card-head"><div class="card-title">Papas</div><span class="card-tag">ATRAVIESA</span></div>
           <div class="card-desc">No es fruta, pero aquí la papa va con todo. <b>Atraviesa hasta 3 enemigos</b> en fila y pierde un poco de fuerza con cada uno.</div>
+        </div>
+      </div>
+      <div class="card card-fresa" id="btn-facet-fresa">
+        <div class="card-ico">🍓</div>
+        <div class="card-body">
+          <div class="card-head"><div class="card-title">Fresas</div><span class="card-tag">REVIENTA</span></div>
+          <div class="card-desc">Van con crema: <b>a la cuarta que le cae, el enemigo revienta</b>. Flojas contra grupos, pero dejan a los jefes hechos postre.</div>
         </div>
       </div>
     </div>
@@ -960,6 +971,10 @@
         R(13, fy - 4, 5, 4, '#c08a45'); R(12, fy - 3, 7, 2, '#c08a45');
         R(13, fy - 4, 3, 1, '#e3b56c'); R(13, fy - 3, 1, 1, '#e3b56c');
         R(14, fy - 1, 4, 1, '#8f5f2a'); R(16, fy - 3, 1, 1, '#6b431c'); R(14, fy - 2, 1, 1, '#6b431c');
+      } else if (facet === 'fresa') {   // con la punta abajo y su hojita
+        R(13, fy - 4, 6, 2, '#ff3355'); R(14, fy - 2, 4, 1, '#ff3355'); R(15, fy - 1, 2, 1, '#c4183c');
+        R(13, fy - 4, 1, 1, '#ff8fa3'); R(15, fy - 3, 1, 1, '#ffe08a'); R(17, fy - 3, 1, 1, '#ffe08a'); R(16, fy - 2, 1, 1, '#ffe08a');
+        R(13, fy - 5, 6, 1, '#2ecc71'); R(15, fy - 6, 2, 1, '#1b7a43');
       } else {
         R(14, fy - 4, 4, 4, '#ff7300');
         R(13, fy - 3, 6, 2, '#ff7300');
@@ -991,7 +1006,7 @@
   const sprCapi = {};
   ['normal', 'rey'].forEach(function(skin) {
     sprCapi[skin] = {};
-    ['mandarina', 'sandia', 'papa'].forEach(function(fruit) {
+    ['mandarina', 'sandia', 'papa', 'fresa'].forEach(function(fruit) {
       sprCapi[skin][fruit] = [0, 1, 2, 3].map(function(f) { return paintCapi(fruit, f, skin); });
     });
   });
@@ -1465,7 +1480,26 @@
     E(20, 11, 4.6, 4.2, '#6d2f16'); E(20, 11, 3.6, 3.2, '#a84a24'); R(18, 10, 2, 1, '#fff4d0'); R(21, 12, 2, 1, '#4cd964'); R(19, 12, 1, 1, '#241712'); R(21, 9, 1, 1, '#ffd32a');
     [[9, 12], [13, 14], [7, 9], [15, 5], [12, 10]].forEach(function(q) { R(q[0], q[1], 1, 1, '#9c5a17'); });
   });
-  // Las tres opciones del inicio. pierce: a cuántos atraviesa; keep: daño que conserva tras cada uno;
+  function strawberry(R, x, y, rows, body, dark, light) {   // rows: ancho de cada fila, de la hoja a la punta
+    const mid = x + Math.max.apply(null, rows) / 2;
+    rows.forEach(function(w, j) {
+      const l = Math.round(mid - w / 2);
+      R(l, y + j, w, 1, body); R(l + w - Math.ceil(w / 5), y + j, Math.ceil(w / 5), 1, dark);
+      if (j > 0 && j < rows.length / 2) R(l + 1, y + j, 1, 1, light);
+    });
+  }
+  const sprFresa = pixelArt(11, 12, 2, function(R) {
+    strawberry(R, 1, 3, [7, 9, 9, 9, 7, 5, 3, 1], '#ff3355', '#c4183c', '#ff9db0');
+    [[4, 5], [7, 5], [5, 7], [3, 7]].forEach(function(q) { R(q[0], q[1], 1, 1, '#ffe08a'); });
+    R(2, 2, 7, 1, '#2ecc71'); R(3, 3, 1, 1, '#2ecc71'); R(7, 3, 1, 1, '#2ecc71'); R(5, 0, 1, 2, '#1b7a43');
+  });
+  const sprFresaMega = pixelArt(24, 26, 2, function(R, E) {   // fresón bañado en crema
+    strawberry(R, 2, 6, [16, 18, 20, 20, 20, 20, 20, 18, 18, 16, 14, 14, 12, 10, 8, 6, 4, 2], '#ff3355', '#c4183c', '#ff9db0');
+    [[6, 15], [11, 14], [16, 15], [8, 18], [13, 18], [11, 21]].forEach(function(q) { R(q[0], q[1], 1, 2, '#ffe08a'); });
+    E(12, 8, 9.6, 3.6, '#fff4e0'); R(4, 10, 3, 4, '#fff4e0'); R(10, 10, 3, 2, '#fff4e0'); R(16, 10, 3, 5, '#fff4e0'); R(4, 9, 15, 1, '#ffffff'); R(18, 11, 1, 4, '#ecd3bd');
+    E(12, 4, 7, 1.8, '#2ecc71'); R(6, 5, 2, 2, '#1b7a43'); R(16, 5, 2, 2, '#1b7a43'); R(11, 0, 2, 4, '#1b7a43');
+  });
+  // Las opciones del inicio. cream: golpes para reventar (hits) y daño extra al reventar (mul), normal y gigante. pierce: a cuántos atraviesa; keep: daño que conserva tras cada uno;
   // booms: cuántas veces explota la versión gigante (sin booms, explota en cada golpe)
   const FRUITS = {
     mandarina: { hud: '🍊 MANDARINAS', cd: 0.36, minCd: 0.10, dmg: 13, spd: 590, r: 7,  splash: 0,  splash360: 0,  kb: 5,  orb: 12, snd: [520, 0.06, 320], col: '#ffa502',
@@ -1476,7 +1510,11 @@
       megaDesc: 'Recién bajada del camión en La Parada. Un solo proyectil gigante: daño <b>x3.1</b>, atraviesa hasta <b>4</b> objetivos y explota.' },
     papa:      { hud: '🥔 PAPAS',      cd: 0.60, minCd: 0.17, dmg: 22, spd: 490, r: 9,  splash: 0,  splash360: 0,  kb: 7,  orb: 17, snd: [340, 0.08, 190], col: '#d98a2b', pierce: 3, keep: 0.8,
       spr: sprPapa, big: sprPapaMega, halo: 'rgba(255, 190, 90, 0.35)', mega: { r: 22, splash: 76, pierce: 99, booms: 3 }, megaIco: 'paparellena',
-      megaDesc: 'Una <b>papa rellena gigante</b>, con su aceituna y todo: daño <b>x3.1</b>, atraviesa <b>a todos</b> y explota en los <b>3</b> primeros golpes.' }
+      megaDesc: 'Una <b>papa rellena gigante</b>, con su aceituna y todo: daño <b>x3.1</b>, atraviesa <b>a todos</b> y explota en los <b>3</b> primeros golpes.' },
+    fresa:     { hud: '🍓 FRESAS',     cd: 0.42, minCd: 0.12, dmg: 12, spd: 560, r: 8,  splash: 0,  splash360: 0,  kb: 5,  orb: 12, snd: [600, 0.06, 380], col: '#ff3355',
+      cream: { hits: 4, mul: 2.6, megaHits: 2, megaMul: 1 },
+      spr: sprFresa, big: sprFresaMega, halo: 'rgba(255, 244, 224, 0.4)', mega: { r: 20, splash: 68, pierce: 4 }, megaIco: 'fresa',
+      megaDesc: 'Un <b>fresón bañado en crema</b>: daño <b>x3.1</b>, atraviesa hasta <b>4</b> objetivos, explota y la crema revienta <b>cada 2 golpes</b> en vez de 4.' }
   };
   function fruitShot(id, ang, spdMul, o) {
     const F = FRUITS[id], v = F.spd * spdMul;
@@ -2397,6 +2435,12 @@
       melon: function(R, E) { E(12, 11, 11, 10, '#27ae60'); R(0, 0, 24, 8, null); E(12, 9, 10, 9, '#ff4757'); R(0, 0, 24, 8, null); [[7,11],[12,13],[17,11],[10,16],[15,16]].forEach(function(q) { R(q[0], q[1], 2, 2, '#1a1a1a'); }); },
       mandarina: function(R, E) { fruit(E, R, 12, 14, 8); R(14, 3, 5, 3, G); },
       papa: function(R, E) { E(12, 12, 10.5, 7.5, '#8f5f2a'); E(11, 11, 9.4, 6.4, '#c08a45'); E(8, 8, 3.6, 1.6, '#ecc684'); [[14, 8], [9, 13], [16, 13], [5, 11], [12, 16]].forEach(function(q) { R(q[0], q[1], 2, 1, '#6b431c'); }); },
+      fresa: function(R, E) {
+        [14, 18, 20, 20, 20, 18, 18, 16, 14, 12, 10, 8, 6, 2].forEach(function(w, j) { R(12 - w / 2, 8 + j, w, 1, '#ff3355'); R(12 + w / 2 - 2, 8 + j, 2, 1, '#c4183c'); });
+        E(12, 9, 9, 3.4, '#fff4e0'); R(4, 11, 3, 3, '#fff4e0'); R(10, 11, 3, 2, '#fff4e0'); R(16, 11, 3, 4, '#fff4e0');
+        [[8, 15], [13, 14], [11, 18], [15, 17]].forEach(function(q) { R(q[0], q[1], 1, 2, '#ffe08a'); });
+        R(6, 4, 12, 3, G); R(4, 5, 3, 3, '#1b7a43'); R(17, 5, 3, 3, '#1b7a43'); R(11, 1, 2, 4, '#1b7a43');
+      },
       susy13: function(R) {
         R(3, 4, 3, 16, RED); R(2, 6, 2, 2, RED);
         R(10, 4, 9, 3, RED); R(16, 7, 3, 4, RED); R(11, 10, 7, 3, RED); R(16, 13, 3, 4, RED); R(10, 17, 9, 3, RED);
@@ -2408,7 +2452,7 @@
     if (!iconCache[id]) iconCache[id] = '<img alt="" src="' + pixelArt(24, 24, 2, ICON_DRAW[id]).toDataURL() + '">';
     return iconCache[id];
   }
-  [['btn-facet-mandarina', 'mandarina'], ['btn-facet-sandia', 'melon'], ['btn-facet-papa', 'papa']].forEach(function(q) {
+  [['btn-facet-mandarina', 'mandarina'], ['btn-facet-sandia', 'melon'], ['btn-facet-papa', 'papa'], ['btn-facet-fresa', 'fresa']].forEach(function(q) {
     document.querySelector('#' + q[0] + ' .card-ico').innerHTML = icon(q[1]);
   });
   const STAT = { damage:'▲ DAÑO', firerate:'▲ DISPAROS POR SEGUNDO', multishot:'▲ FRUTAS POR DISPARO', speed:'▲ VELOCIDAD E IMÁN', maxhp:'▲ VIDA', orbit:'◆ ESCUDO', xpboost:'▲ EXPERIENCIA', pollojb:'◆ DISTRACCIÓN', ally:'▲ ALIADA', tongo:'◆ APOYO', labia:'▲ SOLES ▼ COIMA',
@@ -3353,6 +3397,27 @@
     addFloatText(target.x + (Math.random()-0.5)*16, target.y - 20, Math.round(finalDmg) + (isCrit ? '!' : ''), isCrit ? '#ffd32a' : '#fff', isCrit ? 16 : 12);
   }
 
+  // Fresas con crema: cada golpe embarra al enemigo y al llenarse revienta
+  function addCream(target, b, isBoss) {
+    const c = b.fruit && FRUITS[b.fruit].cream;
+    if (!c) return;
+    target.cream = (target.cream || 0) + 1;
+    if (target.cream < (b.isMega ? c.megaHits : c.hits)) return;
+    target.cream = 0;
+    damageEnemy(target, b.dmg * (b.isMega ? c.megaMul : c.mul), isBoss);
+    shockwaves.push({ x: target.x, y: target.y, maxR: target.r + 18, col: '#fff4e0', life: 0.22, maxLife: 0.22 });
+    addParticles(target.x, target.y, '#fff4e0', 10, 140);
+    addFloatText(target.x, target.y - 40, '¡CREMA!', '#ffb8cc', 13);
+  }
+  function drawCream(t, y) {   // un copo por cada golpe acumulado
+    for (let i = 0; i < (t.cream || 0); i++) {
+      const x = Math.round(t.x - (t.cream - 1) * 6 + i * 12);
+      ctx.fillStyle = '#3a2430'; ctx.fillRect(x - 5, y - 4, 10, 10);
+      ctx.fillStyle = '#fff4e0'; ctx.fillRect(x - 4, y + 1, 8, 4); ctx.fillRect(x - 2, y - 3, 4, 4);
+      ctx.fillStyle = '#ffb8cc'; ctx.fillRect(x - 4, y + 3, 8, 2);
+    }
+  }
+
   // ===== MINIJEFES Y ALIADOS DE CULTURA CHICHA =====
   function triggerChupetinGaaa() {
     if (!chichaAllies.chupetin || chichaAllies.chupetinCd > 0 || gameState !== 'playing') return;
@@ -4097,7 +4162,7 @@
       };
       if (boss && b.last !== boss && Math.hypot(boss.x - b.x, boss.y - b.y) < boss.r + b.r) {
         if (!canPierce || b.hitSet.indexOf(boss) === -1) {
-          damageEnemy(boss, b.dmg, true);
+          damageEnemy(boss, b.dmg, true); addCream(boss, b, true);
           if (canPierce) {
             b.hitSet.push(boss);
             b.pierce--; b.dmg *= b.keep || 1;
@@ -4110,7 +4175,7 @@
       }
       if (!hit && miniBoss && b.last !== miniBoss && miniBoss.hp > 0 && Math.hypot(miniBoss.x - b.x, miniBoss.y - b.y) < miniBoss.r + b.r) {
         if (!canPierce || b.hitSet.indexOf(miniBoss) === -1) {
-          damageEnemy(miniBoss, b.dmg, true);
+          damageEnemy(miniBoss, b.dmg, true); addCream(miniBoss, b, true);
           if (canPierce) {
             b.hitSet.push(miniBoss);
             b.pierce--; b.dmg *= b.keep || 1;
@@ -4128,7 +4193,7 @@
           if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
             const kb = b.isMega ? 24 : (b.fruit ? FRUITS[b.fruit].kb : 5);
             const d = Math.hypot(b.vx, b.vy) || 1;
-            damageEnemy(e, b.dmg, false, (b.vx/d)*kb, (b.vy/d)*kb);
+            damageEnemy(e, b.dmg, false, (b.vx/d)*kb, (b.vy/d)*kb); addCream(e, b, false);
             if (b.splash > 0 && (!b.isMega || boom())) {
               addParticles(b.x, b.y, col, b.isMega ? 12 : 8, b.isMega ? 155 : 120);
               enemies.forEach(function(e2) {
@@ -5205,6 +5270,7 @@
         ctx.fillStyle = '#111'; ctx.fillRect(e.x - 14, e.y - 42, 28, 4);
         ctx.fillStyle = '#ff4757'; ctx.fillRect(e.x - 14, e.y - 42, 28 * Math.max(0, e.hp / e.maxHp), 4);
       }
+      drawCream(e, Math.round(e.y + 32));
     });
 
     if (coimeador) {
@@ -5235,6 +5301,7 @@
       ctx.restore();
       ctx.fillStyle = '#ffd32a'; ctx.font = 'bold 12px "Pixelify Sans", monospace'; ctx.textAlign = 'center';
       outlineText(miniBoss.name, miniBoss.x, miniBoss.y - 48);
+      drawCream(miniBoss, Math.round(miniBoss.y + 50));
       drawMiniWarning(miniBoss);
     }
 
@@ -5266,6 +5333,7 @@
       ctx.drawImage(bspr, Math.round(boss.x - bspr.width/2 + bxOff), Math.round(boss.y - bspr.height/2));
       ctx.restore();
       drawBossState();
+      drawCream(boss, Math.round(boss.y + 60));
     }
 
     // 11. Allies (Miku/Teto & Ángel Tongo)
@@ -5508,6 +5576,7 @@
   document.getElementById('btn-facet-mandarina').addEventListener('click', function() { newGame('mandarina'); });
   document.getElementById('btn-facet-sandia').addEventListener('click', function() { newGame('sandia'); });
   document.getElementById('btn-facet-papa').addEventListener('click', function() { newGame('papa'); });
+  document.getElementById('btn-facet-fresa').addEventListener('click', function() { newGame('fresa'); });
   ['normal', 'rey'].forEach(function(id) {
     const btn = document.getElementById('skin-' + id);
     btn.querySelector('.skin-pic').appendChild(paintCapi('mandarina', 0, id));
@@ -6629,6 +6698,9 @@
   };
   document.querySelectorAll('[data-icon]').forEach(function(p) { p.insertAdjacentHTML('afterbegin', icon(p.dataset.icon)); });
   const NEWS = [
+    { id: '2027-01-01', date: '1 de enero de 2027', title: 'Llegó el postre', items: [
+      { icon: 'fresa', name: 'Fresas con crema', text: 'Cuarta opción al empezar: cada fresa embarra al enemigo y <b>a la cuarta revienta</b>. Los jefes ya pidieron babero.' }
+    ] },
     { id: '2026-12-30b', date: '30 de diciembre de 2026', title: 'Que no pare la música', items: [
       { icon: 'musica', name: 'Canciones sin cortes', text: 'La música ya <b>no se reinicia</b> a mitad de la fase ni entre los dos jefes: sigue de largo, como pollada hasta el amanecer.' },
       { icon: 'ally', name: 'El inicio ahora suena', text: 'Cumbia suave con olas, viento andino o pájaros de la selva, <b>según por dónde pasee Capi</b>. Se apaga con el botón de la nota musical.' }
@@ -6911,7 +6983,7 @@
     const ol = el('ol');
     c.rows.forEach(function(r, i) {
       const li = el('li', 'table-row' + (i < 3 ? ' top' + (i + 1) : '') + (user && user.uid === r.uid ? ' me' : ''));
-      const pic = el('span', 'table-pic'); pic.innerHTML = icon(r.bosses === 6 ? 'copa' : r.facet === 'sandia' ? 'melon' : r.facet === 'papa' ? 'papa' : 'mandarina');
+      const pic = el('span', 'table-pic'); pic.innerHTML = icon(r.bosses === 6 ? 'copa' : r.facet === 'sandia' ? 'melon' : r.facet === 'papa' || r.facet === 'fresa' ? r.facet : 'mandarina');
       const who = el('span', 'table-who'); who.append(el('b', '', r.nick), el('small', '', (r.bosses === 6 ? 'Campeón del Perú' : r.bosses + (r.bosses === 1 ? ' jefe' : ' jefes')) + ' · ' + formatTime(r.time)));
       li.append(el('span', 'table-pos', i + 1), pic, who, el('span', 'table-score', points(r.score)));
       ol.append(li);
