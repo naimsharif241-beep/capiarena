@@ -2351,7 +2351,7 @@
     { id:'damage', ico:'💥', name:'Fruta achorada', max:5, cls:'card-orange',
       desc: function(l) { return 'Fruta de barrio, no pide permiso: <b>+' + (l + 1) * 28 + '%</b> de daño en total.'; } },
     { id:'firerate', ico:'⚡', name:'Al toque, Roque', max:5, cls:'card-orange',
-      desc: function(l) { return 'Atiendes más rápido que combi en verde: <b>+' + (l + 1) * 20 + '%</b> de cadencia en total.'; } },
+      desc: function(l) { return 'Atiendes más rápido que combi en verde: <b>+' + (l + 1) * 20 + '%</b> de cadencia en total.' + (player.upgrades.orbit > 0 ? ' Tu ronda gira <b>+' + (l + 1) * 20 * rondaShare() + '%</b> más rápido.' : ''); } },
     { id:'multishot', ico:'🎯', name:'Con su yapa, casera', max:4, cls:'card-rare',
       desc: function(l) { return 'La casera te aumenta: cada ráfaga lanza <b>' + (l + 2) + ' frutas</b>.'; } },
     { id:'speed', ico:'👟', name:'Tabas bamba', max:4,
@@ -2359,7 +2359,7 @@
     { id:'maxhp', ico:'❤️', name:'Criado con maca', max:5, cls:'card-watermelon',
       desc: function() { return 'Maca, quinua y siete semillas: <b>+25 HP</b> máximos y recuperas <b>35%</b> de tu vida ahora.'; } },
     { id:'orbit', ico:'🌀', name:'Ronda campesina', max:4, cls:'card-rare',
-      desc: function(l) { return '<b>' + (l + 2) + ' frutas ronderas</b> giran a tu alrededor y castigan a quien se acerque.'; } },
+      desc: function(l) { return '<b>' + (l + 2) + ' frutas ronderas</b> giran a tu alrededor y castigan a quien se acerque. Aprovechan <b>la mitad</b> de tu cadencia.'; } },
     { id:'xpboost', ico:'⭐', name:'Título de Azángaro', max:4, cls:'card-xp',
       desc: function(l) { return 'Sin tesis y con sello bamba: ganas <b>+' + (l + 1) * 25 + '%</b> de XP en total.'; } },
     { id:'pollojb', ico:'🐥', name:'El Pollo de JB', max:4, cls:'card-jb',
@@ -2382,7 +2382,7 @@
       { val: 'ciclon', cls: 'card-rare', tag: 'DEFENSA', title: 'Ronda con chicote',
         desc: 'Justicia rondera: giran <b>85% más rápido</b>, empujan enemigos y <b>bloquean proyectiles</b> pequeños.' },
       { val: 'explosivo', cls: 'card-evo', tag: 'ATAQUE', title: 'Castillo de fiesta patronal',
-        desc: 'Paga el mayordomo: orbitan más lejos y al golpear sueltan una <b>explosión en área</b>.' }] },
+        desc: 'Paga el mayordomo: orbitan más lejos y al golpear sueltan una <b>explosión en área</b>. Aprovecha solo <b>un cuarto</b> de tu cadencia.' }] },
     combi: { name: 'Evoluciona la combi', head: 'COMBI ASESINA', opts: [
       { val: 'correteo', cls: 'card-rare', tag: 'ÁREA', title: 'Correteo de combis',
         desc: 'Se pelean el pasajero: pasan <b>3 combis seguidas</b>, cada una por su carril.' },
@@ -3614,6 +3614,12 @@
   }
 
   // ===== MAIN UPDATE LOOP =====
+  // La ronda campesina gira y golpea más seguido con la cadencia, pero solo aprovecha una parte:
+  // la mitad, o un cuarto con el Castillo, porque sus explosiones ya pegan muy fuerte.
+  function rateMult() { return (1 + player.upgrades.firerate * 0.20 + player.buffs.fireBonus) * player.curse.rate * cola('rate'); }
+  function rondaShare() { return player.evolutions.orbit === 'explosivo' ? 0.25 : 0.5; }
+  function rondaHaste() { return 1 + (rateMult() - 1) * rondaShare(); }
+
   function update(dt) {
     if (gameState === 'playing' && miniPanels.length) { showMiniPanel(miniPanels.shift()); return; }
     tickMusic(dt);
@@ -3718,8 +3724,7 @@
       }
       if (target) {
         const F = FRUITS[player.facet];
-        const rateMult = (1 + player.upgrades.firerate * 0.20 + player.buffs.fireBonus) * player.curse.rate * cola('rate');
-        player.fireCd = Math.max(F.minCd, F.cd / rateMult);
+        player.fireCd = Math.max(F.minCd, F.cd / rateMult());
 
         const baseDmg = F.dmg * (1 + player.upgrades.damage * 0.28);
         const count = 1 + player.upgrades.multishot;
@@ -3746,7 +3751,8 @@
     if (player.upgrades.orbit > 0) {
       const orbitEvo = player.evolutions.orbit;
       const spinMult = orbitEvo === 'ciclon' ? 1.85 : 1.0;
-      player.orbitAngle += dt * 3.0 * spinMult;
+      const haste = rondaHaste(), hitCd = (orbitEvo === 'ciclon' ? 0.26 : 0.35) / haste, pulseCd = 0.6 / haste;
+      player.orbitAngle += dt * 3.0 * spinMult * haste;
       const cnt = player.upgrades.orbit + 1;
       const rad = 64 + player.upgrades.orbit * 4 + (orbitEvo === 'explosivo' ? 22 : 0);
       const orbDmg = FRUITS[player.facet].orb * (1 + player.upgrades.damage * 0.25);
@@ -3772,9 +3778,9 @@
               kbY = ((e.y - player.y) / kd) * 26;
             }
             damageEnemy(e, orbDmg, false, kbX, kbY);
-            e.orbCd = orbitEvo === 'ciclon' ? 0.26 : 0.35;
+            e.orbCd = hitCd;
             if (orbitEvo === 'explosivo' && player.orbitPulseCd[i] <= 0) {
-              player.orbitPulseCd[i] = 0.6;
+              player.orbitPulseCd[i] = pulseCd;
               shockwaves.push({ x: ox, y: oy, maxR: 68, col: '#ff9f43', life: 0.25, maxLife: 0.25 });
               addParticles(ox, oy, '#ff9f43', 8, 130);
               enemies.forEach(function(e2) {
@@ -3787,9 +3793,9 @@
         });
         if (boss && boss.orbCd <= 0 && Math.hypot(boss.x - ox, boss.y - oy) < boss.r + 14) {
           damageEnemy(boss, orbDmg, true);
-          boss.orbCd = orbitEvo === 'ciclon' ? 0.26 : 0.35;
+          boss.orbCd = hitCd;
           if (orbitEvo === 'explosivo' && player.orbitPulseCd[i] <= 0) {
-            player.orbitPulseCd[i] = 0.6;
+            player.orbitPulseCd[i] = pulseCd;
             shockwaves.push({ x: ox, y: oy, maxR: 68, col: '#ff9f43', life: 0.25, maxLife: 0.25 });
             addParticles(ox, oy, '#ff9f43', 8, 130);
             damageEnemy(boss, orbDmg * 0.65, true);
@@ -3797,9 +3803,9 @@
         }
         if (miniBoss && miniBoss.orbCd <= 0 && Math.hypot(miniBoss.x - ox, miniBoss.y - oy) < miniBoss.r + 14) {
           damageEnemy(miniBoss, orbDmg, true);
-          miniBoss.orbCd = orbitEvo === 'ciclon' ? 0.26 : 0.35;
+          miniBoss.orbCd = hitCd;
           if (orbitEvo === 'explosivo' && player.orbitPulseCd[i] <= 0) {
-            player.orbitPulseCd[i] = 0.6;
+            player.orbitPulseCd[i] = pulseCd;
             shockwaves.push({ x: ox, y: oy, maxR: 68, col: '#ff9f43', life: 0.25, maxLife: 0.25 });
             addParticles(ox, oy, '#ff9f43', 8, 130);
             damageEnemy(miniBoss, orbDmg * 0.65, true);
@@ -6808,6 +6814,9 @@
   };
   document.querySelectorAll('[data-icon]').forEach(function(p) { p.insertAdjacentHTML('afterbegin', icon(p.dataset.icon)); });
   const NEWS = [
+    { id: '2027-01-01e', date: '1 de enero de 2027', title: 'La ronda se pone las pilas', items: [
+      { icon: 'orbit', name: 'Ronda campesina al toque', text: 'Ahora tu <b>cadencia</b> también acelera la ronda: gira y castiga más seguido con <b>la mitad</b> de la mejora, o <b>un cuarto</b> si es Castillo de fiesta patronal.' }
+    ] },
     { id: '2027-01-01d', date: '1 de enero de 2027', title: 'Coima al paso', items: [
       { icon: 'mando', name: 'Todo a la vez', text: 'Ahora puedes <b>correr y tocar botones al mismo tiempo</b>. Y si no sueltas el dedo o la tecla, Capi sigue corriendo al cerrar un menú.' },
       { icon: 'labia', name: 'Paga sin frenar', text: 'Si te alcanzan los Soles, el botón <b>PAGAR COIMA</b> arregla al toque, sin parar el juego.' }
