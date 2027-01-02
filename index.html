@@ -2563,21 +2563,25 @@
       triggerChupetinGaaa();
     }
   });
-  window.addEventListener('keyup', function(e) { keys[e.code] = false; });
-  window.addEventListener('blur', function() { resetMotionForMenu(); });
+  window.addEventListener('keyup', function(e) {
+    keys[e.code] = false;
+    if (e.key === 'Meta') releaseInput();      // en Mac, soltar una letra con Cmd apretado no avisa
+  });
+  window.addEventListener('blur', releaseInput);
+  function releaseInput() { releaseJoy(); for (const k in keys) keys[k] = false; }
+  function releaseJoy() { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; }
+  function holdJoy(t) { joy.active = true; joy.id = t.identifier; joy.sx = t.clientX; joy.sy = t.clientY; joy.dx = 0; joy.dy = 0; }
+  function hasTouch(list, id) { return Array.from(list).some(function(t) { return t.identifier === id; }); }
 
   canvas.addEventListener('touchstart', function(e) {
     if (gameState !== 'playing') return;
     ensureAudio();
     syncBgm();
-    const t = e.changedTouches[0];
-    joy.active = true; joy.id = t.identifier;
-    joy.sx = t.clientX; joy.sy = t.clientY;
-    joy.dx = 0; joy.dy = 0;
+    if (!joy.active || !hasTouch(e.touches, joy.id)) holdJoy(e.changedTouches[0]);   // otro dedo no le quita el mando al que ya mueve
   }, { passive: true });
 
   canvas.addEventListener('touchmove', function(e) {
-    if (!joy.active || gameState !== 'playing') return;
+    if (!joy.active) return;                   // también con un menú abierto: al cerrarlo, Capi sigue a tu dedo
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
       if (t.identifier === joy.id) {
@@ -2592,16 +2596,38 @@
   }, { passive: true });
 
   function endJoy(e) {
-    if (!joy.active) return;
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === joy.id) {
-        joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
-        break;
-      }
-    }
+    if (!joy.active || !hasTouch(e.changedTouches, joy.id)) return;
+    releaseJoy();
+    if (e.targetTouches.length && gameState === 'playing') holdJoy(e.targetTouches[0]);   // queda otro dedo en la pista: toma el mando
   }
   canvas.addEventListener('touchend', endJoy, { passive: true });
   canvas.addEventListener('touchcancel', endJoy, { passive: true });
+
+  // El celular solo manda «click» si hay un único dedo en la pantalla. Con dos o más, el toque en un botón lo hacemos aquí.
+  const taps = {};
+  let menuAt = -1e9;
+  document.addEventListener('touchstart', function(e) {
+    for (const id in taps) if (!hasTouch(e.touches, Number(id))) delete taps[id];
+    Array.from(e.changedTouches).forEach(function(t) {
+      const btn = t.target.closest && t.target.closest('button, [role="button"], .card');
+      if (btn) taps[t.identifier] = { btn: btn, x: t.clientX, y: t.clientY, multi: false, at: performance.now() };
+    });
+    if (e.touches.length > 1) for (const id in taps) taps[id].multi = true;
+  }, { capture: true, passive: true });
+  document.addEventListener('touchend', function(e) {
+    Array.from(e.changedTouches).forEach(function(t) {
+      const tap = taps[t.identifier];
+      delete taps[t.identifier];
+      if (!tap || !tap.multi) return;
+      if (e.cancelable) e.preventDefault();    // que el navegador no repita el toque
+      if (Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 24 || !tap.btn.getClientRects().length) return;
+      if (tap.btn.closest('.overlay') && tap.at - menuAt < 400) return;   // venías tocando FINTA y se abrió un menú: no elijas sin querer
+      tap.btn.click();
+    });
+  }, { capture: true, passive: false });
+  document.addEventListener('touchcancel', function(e) {
+    Array.from(e.changedTouches).forEach(function(t) { delete taps[t.identifier]; });
+  }, { capture: true, passive: true });
 
   // ===== UI & WORLD HELPERS =====
   function hideAllScreens() {
@@ -2610,10 +2636,10 @@
     });
   }
 
+  // No suelta teclas ni dedos: si los sigues apretando, Capi sigue corriendo al cerrar el menú
   function resetMotionForMenu() {
     shakeTime = 0;
-    joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
-    for (const k in keys) keys[k] = false;
+    menuAt = performance.now();
   }
 
   function showBanner(title, sub, dur, col) {
@@ -4828,7 +4854,7 @@
 
     if (coimeador) {
       btnBribe.style.display = 'inline-block';
-      btnBribe.textContent = '💸 ARREGLAR COIMA (S/ ' + soles + ' / S/ ' + coimeador.cost + ')';
+      btnBribe.textContent = '💸 ' + (soles >= coimeador.cost ? 'PAGAR' : 'ARREGLAR') + ' COIMA (S/ ' + soles + ' / S/ ' + coimeador.cost + ')';
     } else {
       btnBribe.style.display = 'none';
     }
@@ -5606,7 +5632,7 @@
         ctx.fillRect(0, 0, W, H);
       }
 
-      if (joy.active) {
+      if (joy.active && gameState === 'playing') {
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(joy.sx * cssToWorld, joy.sy * cssToWorld, 44, 0, Math.PI*2); ctx.stroke();
         ctx.fillStyle = 'rgba(255, 211, 42, 0.65)';
@@ -5701,9 +5727,13 @@
   });
 
   // Restore PNP Coimeador bribe button listeners + 15s cooldown
-  btnBribe.addEventListener('click', openBribeScreen);
+  btnBribe.addEventListener('click', function() {        // si te alcanza, pagas al paso, sin parar el juego
+    if (coimeador && gameState === 'playing' && soles >= coimeador.cost) payBribe();
+    else openBribeScreen();
+  });
   btnGaaa.addEventListener('click', triggerChupetinGaaa);
-  btnBribePay.addEventListener('click', function() {
+  btnBribePay.addEventListener('click', payBribe);
+  function payBribe() {
     if (!coimeador || soles < coimeador.cost) return;
     soles -= coimeador.cost;
     coimeroCooldown = 15;
@@ -5715,7 +5745,7 @@
     gameState = 'playing';
     syncBgm();
     updateHUD();
-  });
+  }
   document.getElementById('btn-bribe-later').addEventListener('click', function() {
     if (coimeador) coimeador.promptCd = 2.5;
     hideAllScreens();
@@ -6778,6 +6808,10 @@
   };
   document.querySelectorAll('[data-icon]').forEach(function(p) { p.insertAdjacentHTML('afterbegin', icon(p.dataset.icon)); });
   const NEWS = [
+    { id: '2027-01-01d', date: '1 de enero de 2027', title: 'Coima al paso', items: [
+      { icon: 'mando', name: 'Todo a la vez', text: 'Ahora puedes <b>correr y tocar botones al mismo tiempo</b>. Y si no sueltas el dedo o la tecla, Capi sigue corriendo al cerrar un menú.' },
+      { icon: 'labia', name: 'Paga sin frenar', text: 'Si te alcanzan los Soles, el botón <b>PAGAR COIMA</b> arregla al toque, sin parar el juego.' }
+    ] },
     { id: '2027-01-01b', date: '1 de enero de 2027', title: 'Papeleo y regateo', items: [
       { icon: 'licencia', name: 'La ventanilla de trámites', text: 'Haz tu cola y aguanta un <b>castigo</b> por 40 segundos: al final te llevas un <b>premio</b> para toda la partida. Si te desesperas, puedes «aceitar».' },
       { icon: 'regateo', name: 'Regatea tus mejoras', text: '¿No te gustan las cuatro? Paga unos <b>Soles</b> al subir de nivel y te sacan <b>otras</b>. Cada regateo sale <b>más caro</b>.' }
